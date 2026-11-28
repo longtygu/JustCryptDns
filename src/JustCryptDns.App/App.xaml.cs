@@ -66,6 +66,7 @@ public partial class App : Application
             string.Equals(a, RegistryBootRecoveryRegistrar.RecoveryArgument, StringComparison.OrdinalIgnoreCase));
         var clearFirewallOnRecovery = e.Args.Any(a =>
             string.Equals(a, "--clear-firewall", StringComparison.OrdinalIgnoreCase));
+        var isSnapshotMode = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JUSTCRYPTDNS_SNAPSHOT_DIR"));
 
         var paths = new AppPaths(Environment.GetEnvironmentVariable("JUSTCRYPTDNS_DATA_DIR"));
         paths.EnsureCreated();
@@ -91,20 +92,23 @@ public partial class App : Application
             return;
         }
 
-        try
+        if (!isSnapshotMode)
         {
-            _instanceGuard = SingleInstanceGuard.Acquire("JustCryptDns");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _logger.LogWarning(ex, "SingleInstanceGuard named kernel objects were inaccessible; continuing startup.");
-        }
+            try
+            {
+                _instanceGuard = SingleInstanceGuard.Acquire("JustCryptDns");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "SingleInstanceGuard named kernel objects were inaccessible; continuing startup.");
+            }
 
-        if (_instanceGuard is { IsPrimary: false })
-        {
-            _instanceGuard.SignalPrimary();
-            Shutdown(0);
-            return;
+            if (_instanceGuard is { IsPrimary: false })
+            {
+                _instanceGuard.SignalPrimary();
+                Shutdown(0);
+                return;
+            }
         }
 
         _logger.LogInformation("JustCryptDns UI starting. Version {Version}", typeof(App).Assembly.GetName().Version);
@@ -155,7 +159,10 @@ public partial class App : Application
 
             Shutdown(0);
         });
-        tray.Initialize();
+        if (!isSnapshotMode)
+        {
+            tray.Initialize();
+        }
 
         // Probe background service, recover orphaned backups, and auto-start local engines in standalone mode.
         _ = InitializeStandaloneEnginesAsync(_services, _logger, migratedLegacySettings);
@@ -323,6 +330,12 @@ public partial class App : Application
 
     private void RunSafeShutdownCleanupSync(int timeoutMs, string source)
     {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JUSTCRYPTDNS_SNAPSHOT_DIR"))
+            && Environment.GetEnvironmentVariable("JUSTCRYPTDNS_SNAPSHOT_START_ENGINE") != "1")
+        {
+            return;
+        }
+
         var services = _services;
         if (services is null || Volatile.Read(ref _servicesDisposed))
         {
@@ -497,6 +510,24 @@ public partial class App : Application
             var bypassEngine = services.GetRequiredService<IBypassEngineService>();
 
             await serviceClient.RefreshStatusAsync().ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JUSTCRYPTDNS_SNAPSHOT_DIR")))
+            {
+                if (serviceClient.ConnectionState == ServiceConnectionState.Connected)
+                {
+                    if (dnsEngine is HybridDnsEngineProxy snapHybridDns)
+                    {
+                        await snapHybridDns.RefreshFromServiceAsync().ConfigureAwait(false);
+                    }
+
+                    if (bypassEngine is HybridBypassEngineProxy snapHybridBypass)
+                    {
+                        await snapHybridBypass.RefreshFromServiceAsync().ConfigureAwait(false);
+                    }
+                }
+
+                return;
+            }
+
             var isServiceProcessPresent = IsWindowsServiceRunningOrStarting();
             var isBootWindowAutoStart = IsWindowsServiceInstalledAndAutoStart() && Environment.TickCount64 < 180_000;
             if (serviceClient.ConnectionState != ServiceConnectionState.Connected

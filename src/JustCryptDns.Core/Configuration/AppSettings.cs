@@ -294,7 +294,7 @@ public sealed class DnsSettings
 {
     public const string DefaultListenAddress = "127.0.0.1";
     public const int DefaultListenPort = 53;
-    public const int DefaultDnsCryptInternalPort = 5354;
+    public const int DefaultDnsCryptInternalPort = 15354;
 
     public string ActiveResolverId { get; set; } = BuiltInResolvers.DefaultResolverId;
 
@@ -362,7 +362,7 @@ public sealed class DnsSettings
         DnsCryptInternalPort = Math.Clamp(DnsCryptInternalPort, 1024, 65535);
         if (DnsCryptInternalPort == ListenPort)
         {
-            DnsCryptInternalPort = ListenPort == DefaultDnsCryptInternalPort ? 5355 : DefaultDnsCryptInternalPort;
+            DnsCryptInternalPort = ListenPort == DefaultDnsCryptInternalPort ? 15355 : DefaultDnsCryptInternalPort;
         }
 
         QueryTimeoutMs = Math.Clamp(QueryTimeoutMs, 500, 15000);

@@ -54,6 +54,11 @@ internal static class DevSnapshot
                 Save(window, path);
                 logger.LogInformation("Dev snapshot written: {Path}", path);
             }
+
+            if (Environment.GetEnvironmentVariable("JUSTCRYPTDNS_SNAPSHOT_EXIT") == "1")
+            {
+                await window.Dispatcher.InvokeAsync(() => Application.Current?.Shutdown(0), DispatcherPriority.Background);
+            }
         };
     }
 

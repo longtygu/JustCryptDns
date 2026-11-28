@@ -1,196 +1,194 @@
+# JustCryptDns
+
+<p align="center">
+  <strong>Bảo mật DNS mã hóa, Vượt chặn DPI không cần kernel driver, Tối ưu Gaming &amp; Lá chắn kết nối Windows</strong><br>
+  <strong>Encrypted DNS Security, Driverless DPI Bypass, Gaming Optimization &amp; Connection Security Shield for Windows 10/11 (x64)</strong>
+</p>
+
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/Version-v1.8.7-4F8CFF?style=flat-square" />
+  <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%2010%2022H2%20%2F%2011%20x64-0EA5E9?style=flat-square" />
+  <img alt="Runtime" src="https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/Tests-259%20Passing-22C55E?style=flat-square" />
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" />
+</p>
+
+<p align="center">
+  <a href="#justcryptdns-tiếng-việt">🇻🇳 Tiếng Việt</a> •
+  <a href="#justcryptdns-english">🇬🇧 English</a> •
+  <a href="https://github.com/longtygu/JustCryptDns/releases/latest">⬇️ Tải bản mới nhất / Latest Release</a> •
+  <a href="docs/USER_GUIDE.md">📖 User Guide</a> •
+  <a href="docs/TROUBLESHOOTING.md">🛠️ Troubleshooting</a>
+</p>
+
+---
+
+<a id="justcryptdns-tiếng-việt"></a>
+# JustCryptDns [ TIẾNG VIỆT ]
+
+**JustCryptDns** là bộ công cụ bảo mật mạng và DNS mã hóa thế hệ mới viết bằng C# / WPF (.NET 8) dành riêng cho **Windows 10 (22H2+) và Windows 11 x64**. Ứng dụng kết hợp **Proxy DNS cục bộ (DoH / DoT / DNSCrypt v2)**, **Vượt chặn DPI thuần C# không cần kernel driver** (an toàn với Anti-Cheat), **Chuyển đổi 5 chế độ vận hành thông minh**, **Tối ưu độ trễ chơi game**, và **Giám sát kết nối kèm Lá chắn Windows Firewall** — tất cả chạy ổn định qua Windows Service với mức tiêu thụ tài nguyên cực thấp khi thu nhỏ xuống khay hệ thống.
+
+> **Phiên bản hiện tại: `v1.8.7`** — Giao diện 12 phân mục, Schema cấu hình `v19`, **259/259 bài kiểm thử tự động đạt chuẩn**, tự động kiểm tra UDP/TCP tránh xung đột cổng `5354` (như `mDNSResponder.exe`/Bonjour) cho `dnscrypt-proxy`, tự động cấp quyền lại adapter DNS Windows và mở cửa sổ mượt mà từ khay hệ thống.
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-vi.png" alt="JustCryptDns Dashboard Tiếng Việt" width="100%" />
+</p>
+
+---
+
+## 📸 Ảnh minh họa giao diện thực tế (v1.8.7)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/dns-manager-vi.png" alt="Quản lý DNS &amp; Chuyển đổi dự phòng" /><br>
+      <sub><b>Quản lý DNS</b> — Proxy cục bộ IPv4/IPv6, tự động tránh xung đột cổng 53 &amp; 5354, cấu hình card mạng an toàn 6 bước</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/bypass-vi.png" alt="Vượt DPI &amp; Tunnel" /><br>
+      <sub><b>Vượt DPI &amp; Tunnel</b> — Tách mảnh TLS thuần C#, Auto-PAC thông minh (Game đi thẳng 100%, 0 ms lag) &amp; tự sửa lỗi 4 tầng</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/gaming-vi.png" alt="Tối ưu chơi game" /><br>
+      <sub><b>Tối ưu chơi game</b> — Đo kiểm đa tên miền (P95, Jitter, độ tin cậy), 8+ hồ sơ game &amp; ghim resolver ổn định khi vào trận</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/connections-vi.png" alt="Giám sát kết nối &amp; Lá chắn bảo mật" /><br>
+      <sub><b>Giám sát kết nối &amp; Firewall</b> — Chống rò rỉ DNS (53/853), Lá chắn Đe dọa IP, xác minh chữ ký tiến trình &amp; Khóa mạng Khẩn cấp</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/appearance-vi.png" alt="Tùy biến Giao diện &amp; Trong suốt" width="72%" /><br>
+      <sub><b>Tùy biến Giao diện</b> — Dark / Light / System / Custom, màu nhấn đạt chuẩn WCAG, Mica/Acrylic trên Win 11 &amp; DWM Blur trên Win 10</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ✨ Tính năng nổi bật
+
+| Phân hệ | Mô tả chi tiết |
+|---|---|
+| **⚡ Bộ chuyển 5 chế độ tức thì** | Chuyển nhanh ngay trên Tổng quan giữa **Tốc độ cao**, **Chế độ Game**, **Cân bằng**, **Tự động (Auto)** và **Bảo mật** với hồ sơ tùy chỉnh riêng cho từng chế độ và tự động chuyển ngữ cảnh thông minh. |
+| **🛡️ Nhân DNS mã hóa đa giao thức** | Hỗ trợ đầy đủ **DNS over HTTPS (RFC 8484)**, **DNS over TLS (RFC 7858)**, **DNSCrypt v2 (`dnscrypt-proxy`)** và **UDP/TCP**; tích hợp `LocalDnsProxy` trên `127.0.0.1` / `127.0.0.2:53` (+ IPv6 `::1`), chống vòng lặp DNS (`DnsLoopGuard`) và tự phát hiện xung đột cổng. |
+| **🔁 Tự động chọn cổng trống DNSCrypt** *(Mới v1.8.7)* | Kiểm tra sẵn cả **UDP và TCP** trước khi chạy `dnscrypt-proxy`, tự động nhảy sang dải cổng dự phòng (`15354`, `15355`, `15356`, `25354`, `35354` hoặc ephemeral port) nếu cổng `5354` bị dịch vụ khác (như Apple Bonjour `mDNSResponder.exe`) chiếm giữ, kèm cô lập file cấu hình theo PID giữa Service và UI. |
+| **🚀 Vượt chặn DPI thuần C# (Không Kernel Driver)** | Tách mảnh TLS Record/CH thuần C# không xung đột Anti-Cheat; hỗ trợ **Auto-PAC Windows thông minh** (lưu lượng trận game đi thẳng 100%, chỉ tên miền bị chặn/như Steam, Discord, web mới qua proxy), chế độ toàn bộ web (`AllWebsitesSmart`), tự sửa lỗi 4 tầng (`16B / Direct / Tunnel`) và tùy chọn kết hợp **Cloudflare WARP**. |
+| **🎮 Tối ưu chơi game (Gaming Engine)** | Đo kiểm đa tên miền song song với các chỉ số thực: **Avg, Min, Max, P95, Jitter, tỷ lệ thành công và điểm tin cậy**; 8 hồ sơ game dựng sẵn + hồ sơ tùy chỉnh; chế độ **Gaming Mode** ghim resolver ổn định giữa trận và khóa chống nhảy sang resolver chậm. |
+| **🌐 Thư viện Resolver &amp; Định tuyến thông minh** | Tích hợp Cloudflare, Google, Quad9, OpenDNS, AdGuard, Control D, NextDNS, Mullvad, DNS0 + thêm máy chủ tùy chỉnh; định tuyến theo tên miền (`Exact`, `Domain & Subdomains`, `Wildcard`), hỗ trợ **Local DNS Rewrites** cho mạng LAN/dev và nhập/xuất hồ sơ JSON. |
+| **🧹 Lọc DNS &amp; Bộ nhớ đệm TTL thông minh** | Danh sách chặn Quảng cáo, Theo dõi, Mã độc, Lừa đảo, Telemetry, danh sách `hosts`, danh sách cho phép (`Allowlist`), bảo vệ tên miền thiết yếu của Windows, hỗ trợ **Serve-Stale** (phục vụ bản ghi hết hạn khi mạng chập chờn) và **Prefetch** tự làm mới truy vấn hay dùng. |
+| **🔒 Giám sát kết nối &amp; Lá chắn Firewall** | Theo dõi bảng TCP/UDP thời gian thực (`0% CPU` khi rời tab hoặc thu nhỏ), kiểm tra chữ ký tiến trình, tích hợp **Threat Intelligence** cảnh báo/chặn IP độc hại, **DNS Leak Guard** chặn rò rỉ cổng `53/853` qua Firewall và nút **Khóa mạng Khẩn cấp (Kill Switch)**. |
+| **🩺 Tự thích nghi mạng &amp; An toàn Windows 6 bước** | Tự động sao lưu DNS/Proxy cũ trước khi áp dụng, kiểm tra SHA-256 bản sao lưu, thăm dò kết nối (`connectivity probe`), **tự động hoàn tác (auto-rollback)** nếu lỗi, tự nhường đường khi phát hiện VPN đang chạy, tạm dừng 5 phút khi gặp **Captive Portal** (Wi-Fi công cộng), tự vá khi DNS card mạng bị trôi và tự phục hồi qua `RunOnce` sau sập nguồn. |
+| **⚙️ Windows Service chạy nền &amp; Tray Control Center** | Dịch vụ `JustCryptDnsService` (LocalSystem) chạy độc lập với giao diện qua Named Pipe IPC bảo mật ACL (`JustCryptDns.Ipc.v1`); UI trì hoãn khởi tạo cửa sổ khi `StartMinimized = true` để tiết kiệm RAM, đi kèm bảng điều khiển nhanh ở khay hệ thống, **Command Palette (`Ctrl+K`)**, song ngữ **Tiếng Việt / English** tức thì và tự động cập nhật trực tiếp từ GitHub Releases. |
+
+---
+
+## 📦 Cài đặt &amp; Sử dụng nhanh
+
+1. Truy cập trang **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** để tải về:
+   - **`JustCryptDns-1.8.7-win-x64-setup.exe`** *(Khuyên dùng)*: Trình cài đặt hoàn chỉnh kèm đăng ký dịch vụ nền `JustCryptDnsService` (tự khởi động cùng Windows, giữ DNS hoạt động ngay cả khi đóng UI).
+   - **`JustCryptDns-1.8.7-win-x64-portable.zip`**: Bản chạy trực tiếp không cần cài đặt (chứa tệp đánh dấu `portable.flag`, lưu toàn bộ cấu hình và log ngay trong thư mục ứng dụng).
+   - **`SHA256SUMS.txt`**: Mã băm SHA-256 dùng để xác minh toàn vẹn tệp tải về.
+2. **Yêu cầu hệ thống**: Windows 10 22H2 trở lên hoặc Windows 11 (x64). Bản phát hành chính thức đã đóng gói **self-contained (.NET 8)**, không cần cài thêm .NET Runtime trên máy người dùng.
+3. **Không thu thập dữ liệu (Zero Telemetry)**: Mọi phân tích, lọc và ghi nhật ký diễn ra hoàn toàn cục bộ trên máy của bạn.
+
+---
+
+## 🛠️ Biên dịch &amp; Đóng gói từ mã nguồn
+
+Yêu cầu cho nhà phát triển: **.NET SDK 8.0+**, Windows 10/11 x64, và tùy chọn **Inno Setup 6 (`ISCC.exe`)** để đóng gói bộ cài `.exe`.
+
+```powershell
+# Khôi phục và biên dịch chế độ Release
+dotnet build JustCryptDns.sln -c Release
+
+# Chạy toàn bộ 259 bài kiểm thử đơn vị & tích hợp (chạy offline)
+dotnet test JustCryptDns.sln -c Release --no-build
+
+# Chạy trực tiếp ứng dụng UI
+dotnet run --project src/JustCryptDns.App
+
+# Đóng gói đầy đủ bản phát hành win-x64 (self-contained, portable ZIP, setup.exe, SHA256SUMS.txt)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -Version "1.8.7"
+```
+
+---
+
+## 🗂️ Cấu trúc giải pháp (Solution Layout) &amp; Vị trí dữ liệu
+
+| Thành phần | Vai trò |
+|---|---|
+| `src/JustCryptDns.Core` | Mô hình dữ liệu, interfaces, schema cấu hình `AppSettings` (v19), nâng cấp dữ liệu tự động (không phụ thuộc UI/Windows) |
+| `src/JustCryptDns.DNS` | Nhân DNS (`LocalDnsProxy`, DoH, DoT, DNSCrypt v2, UDP/TCP, Routing, Filtering, TTL/Serve-Stale/Prefetch Cache) |
+| `src/JustCryptDns.Network` | Thông tin mạng, `BypassEngineService` (TLS fragment + Auto-PAC), Gaming Benchmark, Failover, Diagnostics, Connection Monitor &amp; Security Shield |
+| `src/JustCryptDns.Infrastructure` | Tích hợp Windows (DNS adapter, System Proxy, Firewall, ACL, Registry Run/RunOnce, Named Pipe IPC), GitHub Updater, JSON atomic storage, Serilog |
+| `src/JustCryptDns.Service` | Windows Service độc lập (`JustCryptDnsService`) chạy nền và tự đồng bộ trạng thái với UI |
+| `src/JustCryptDns.App` | Giao diện WPF hiện đại (MVVM / `CommunityToolkit.Mvvm`), 12 trang chức năng, Tray Control Center, Command Palette, song ngữ `en`/`vi` |
+| `tests/JustCryptDns.Tests` | Bộ kiểm thử xUnit (259 tests bao phủ DNS, Bypass, Service IPC, Tray/Window lifecycle, Crash/Port conflict recovery) |
+| `tools/` &amp; `installer/` | Script đóng gói phát hành, tạo chuỗi tài nguyên `strings.tsv`, icon, chụp ảnh giao diện `DevSnapshot`, và cấu hình Inno Setup |
+
+**Vị trí lưu trữ dữ liệu:**
+- **Bản cài đặt (Installed mode)**: `C:\ProgramData\JustCryptDns\settings.json` (kèm `backups\` và `logs\service-*.log`, `logs\ui-*.log` xoay vòng giới hạn dung lượng) — giúp Service (LocalSystem) và UI chia sẻ cùng một cấu hình thống nhất. Tệp tạm cập nhật được tải về `%LOCALAPPDATA%\JustCryptDns\updates\`.
+- **Bản Portable** *(khi có `portable.flag`)*: Lưu trực tiếp trong thư mục con `data\` cạnh `JustCryptDns.exe`.
+
+**Biến môi trường hỗ trợ phát triển:**
+
+| Biến môi trường | Tác dụng |
+|---|---|
+| `JUSTCRYPTDNS_DATA_DIR` | Dùng thư mục dữ liệu riêng cho chế độ portable hoặc kiểm thử cô lập |
+| `JUSTCRYPTDNS_SOFTWARE_RENDER=1` | Ép WPF kết xuất bằng phần mềm (phù hợp VM / GPU không tương thích) |
+| `JUSTCRYPTDNS_SNAPSHOT_DIR` | Tự động chụp ảnh PNG các trang (`JUSTCRYPTDNS_SNAPSHOT_PAGES`, `JUSTCRYPTDNS_SNAPSHOT_SUFFIX`, `JUSTCRYPTDNS_SNAPSHOT_START_ENGINE=0`, `JUSTCRYPTDNS_SNAPSHOT_EXIT=1`) |
+
+Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự cố](docs/TROUBLESHOOTING.md) • [Đo kiểm hiệu năng](docs/PERFORMANCE.md) • [Kiến trúc &amp; Lộ trình](docs/ROADMAP.md) • [Third-Party Notices](THIRD-PARTY-NOTICES.md)
+
+---
+
+<a id="justcryptdns-english"></a>
 # JustCryptDns [ ENGLISH ]
 
-Advanced DNS security, smart routing and gaming DNS optimization suite for Windows 10 22H2 / Windows 11 (x64).
+**JustCryptDns** is an advanced encrypted DNS, driverless DPI bypass, gaming latency optimization, and connection security suite for **Windows 10 (22H2+) and Windows 11 (x64)** built with C# / WPF on .NET 8. It runs cleanly via an independent `LocalSystem` Windows Service (`JustCryptDnsService`) with near-zero idle memory/CPU footprint when minimized to the system tray.
 
-> **Status: v1.0.0 Release Ready (12 of 12 phases complete).** All 9 main application sections, the core DNS engine,
-> Resolver Library, Smart DNS Routing, DNS Filtering & TTL Cache, Gaming Low Latency Engine, Network Resilience & Failover,
-> Network Diagnostics, Virtualized Live Monitor, Appearance & Window Transparency, Background Windows Service, System Tray,
-> Resource Optimization, and Release Packaging (self-contained `win-x64` portable ZIP + Inno Setup installer) are implemented and verified.
+> **Current Release: `v1.8.7`** — 12 UI sections, versioned JSON schema `v19`, **259/259 automated tests passing**, automatic UDP+TCP port conflict resolution for `dnscrypt-proxy` (avoiding TCP `5354` collisions such as Apple Bonjour `mDNSResponder.exe`), Windows adapter DNS drift self-healing, and reliable tray window activation.
 
-<img width="1182" height="759" alt="image" src="https://github.com/user-attachments/assets/5a72f284-1999-42d1-a7fc-1286c5d39cbd" />
+<p align="center">
+  <img src="docs/screenshots/dashboard-en.png" alt="JustCryptDns Dashboard English" width="100%" />
+</p>
 
+## Core Capabilities
 
-## Features
+- **5-Mode Operation Switcher**: Instant switching between **High Speed**, **Gaming Mode**, **Balanced**, **Auto**, and **Security** modes with per-mode customization and context rules.
+- **Multi-Protocol Encrypted DNS Engine**: Local DNS proxy (`127.0.0.1` / `127.0.0.2:53`, optional IPv6 `::1`) supporting **DoH (RFC 8484)**, **DoT (RFC 7858)**, **DNSCrypt v2 (`dnscrypt-proxy`)**, and **UDP/TCP**, complete with DNS loop guard (`DnsLoopGuard`) and port conflict detection.
+- **Automatic `dnscrypt-proxy` Free-Port Fallback (`v1.8.7`)**: Probes both UDP and TCP loopback availability before launching `dnscrypt-proxy`, automatically shifting from busy port `5354` to free fallback ports (`15354`, `15355`, `15356`, `25354`, `35354`, or ephemeral ports), retrying on bind conflicts, routing `DnsCryptUpstream` to the live `ActivePort`, and isolating runtime configs per PID.
+- **Driverless Pure-C# DPI Bypass &amp; Smart Tunneling**: TLS Record/ClientHello fragmentation with zero kernel drivers (Anti-Cheat safe), **Smart Windows Auto-PAC** (100% direct traffic for game servers, smart proxying for blocked storefronts/websites like Steam and Discord), 4-tier self-healing (`16B / Direct / Tunnel`), and optional Cloudflare WARP routing.
+- **Resolver Library &amp; Smart Routing**: Built-in Cloudflare, Google, Quad9, OpenDNS, AdGuard, Control D, NextDNS, Mullvad, DNS0 + custom endpoints, per-domain routing (`Exact`, `Domain & Subdomains`, `Wildcard`), Local DNS Rewrites, and live health checks.
+- **DNS Filtering &amp; Smart TTL Cache**: Blocklists (Ads, Tracking, Malware, Phishing, Telemetry, custom/hosts), allowlists, essential Windows domain safeguard, positive/negative TTL cache, **Serve-Stale**, and query **Prefetch**.
+- **Gaming Low Latency Engine**: Multi-domain parallel benchmarking (**Avg, Min, Max, P95, Jitter, success rate, reliability score**), 8 built-in + custom game profiles, and **Gaming Mode** with session resolver pinning.
+- **Connection Monitor &amp; Windows Firewall Security Shield**: Real-time TCP/UDP connection viewer (`0%` background CPU when inactive), process digital signature inspection, **Threat Intelligence** IP blocking, **DNS Leak Guard** (blocking port `53/853` leaks), and **Emergency Lockdown** kill switch.
+- **Network Adaptation &amp; 6-Step Windows Safety**: Atomic DNS/Proxy backup with SHA-256 verification, connectivity probing, auto-rollback on failure, automatic VPN deferral, 5-minute Captive Portal pause, adapter DNS drift self-healing, and `RunOnce` crash recovery.
+- **Modern Customizable Desktop Experience**: 4 theme modes (Dark/Light/System/Custom), WCAG-verified accent colors, Windows 11 Mica/Acrylic &amp; Windows 10 DWM Blur transparency (`0–90%`), Tray Control Center flyout, **Command Palette (`Ctrl+K`)**, runtime **English / Vietnamese** localization, and GitHub Releases in-app auto-updater with SHA-256 verification.
 
-| Area | Status |
-|---|---|
-| Modern WPF shell (custom chrome, collapsible sidebar, 9 sections) | ✅ |
-| Dark / Light / System / Custom theme, runtime switching, WCAG-checked accent color engine | ✅ |
-| Window transparency (0–90 %) with Windows 11 Mica/Acrylic & Windows 10 DWM Blur + graceful fallback | ✅ |
-| Dedicated Appearance page (accent presets & hex input, Windows accent sync, UI scale 80–150 %, font size, card density, animation intensity, window corners, background glow, reset) | ✅ |
-| Independent background service (`JustCryptDns.Service`) + ACL-secured Named Pipe IPC (`JustCryptDns.Ipc.v1`) | ✅ |
-| System tray icon (`Shell_NotifyIconW`, no WinForms) with themed context menu & close behavior (Minimize to tray / Exit / Ask every time) | ✅ |
-| Windows startup integration (`HKCU\...\Run`, idempotent, `--minimized` support) | ✅ |
-| Core DNS engine: DNS over HTTPS (RFC 8484), DNS over TLS (RFC 7858), DNSCrypt v2 (`dnscrypt-proxy`), and UDP/TCP | ✅ |
-| Local DNS proxy (`127.0.0.1`, configurable IP/port, IPv4 & IPv6, port conflict detection & DNS loop guard) | ✅ |
-| Windows adapter DNS integration & 6-step safety (backup, SHA-256 check, apply, probe, auto-rollback, emergency restore, crash recovery) | ✅ |
-| Complete Resolver Library: Cloudflare, Google, Quad9, OpenDNS, AdGuard, Control D, NextDNS, Mullvad, DNS0 + custom resolvers, groups, validation, JSON profile import/export & live health checks | ✅ |
-| Smart DNS Routing: domain-based rules (Exact, Domain & Subdomains, Wildcard), priority order, Gaming/Privacy/Security/Custom profiles, fallback resolver, visual rule editor, rule tester & live routing log | ✅ |
-| DNS Filtering & TTL Cache: Advertising/Tracking/Malware/Phishing/Telemetry/Custom blocklists, hosts import, allowlist, temporary exceptions, essential Windows domain guard, decision inspector & TTL-aware positive/negative cache | ✅ |
-| Gaming Low Latency Engine: repeated multi-domain benchmark (avg, min, max, P95, jitter, success/timeout rate, reliability score), 3 optimization profiles, 8 built-in + custom gaming profiles, and Gaming Mode with session pinning | ✅ |
-| Network Resilience & Failover: Primary/Secondary & encrypted failover policies, configurable retries, failure classification (UDP/53, TCP/53, DoH, DoT, DNSCrypt, IPv4/IPv6) & failover event history | ✅ |
-| Network Diagnostics & Virtualized Live Monitor: A/AAAA/CNAME/MX/TXT/NS lookup, DNSSEC/DoH/DNSCrypt/leak/propagation/restriction tests, clearly separated local vs. external results, and recycling virtualized live query & failover monitor | ✅ |
-| Extreme Resource Optimization: Power Saving / Balanced / Performance monitoring modes, Developer Performance Diagnostics, automatic tray working-set trimming | ✅ |
-| English / Vietnamese UI, switchable without restart | ✅ |
-| Versioned JSON settings (schema v10) with atomic save, backup, corruption recovery and migration | ✅ |
-| Rolling, size-capped logs (Serilog) | ✅ |
-| Single-instance guard (second launch activates the first window) | ✅ |
-| Self-contained `win-x64` Release build, portable ZIP + SHA-256 checksums, Inno Setup installer (`installer/JustCryptDns.iss`), User Guide & Troubleshooting Guide | ✅ |
+## Quick Start &amp; Building
 
-See documentation:
-- [User Guide](docs/USER_GUIDE.md)
-- [Troubleshooting Guide](docs/TROUBLESHOOTING.md)
-- [Performance & Resource Measurements](docs/PERFORMANCE.md)
-- [Architecture & Roadmap](docs/ROADMAP.md)
-- [Third-Party Notices](THIRD-PARTY-NOTICES.md)
-
-## Building & Release Packaging
-
-Requirements: .NET SDK 8.0 or newer (the projects target `net8.0` / `net8.0-windows`), Windows 10 22H2 / Windows 11 x64.
+1. Download **`JustCryptDns-1.8.7-win-x64-setup.exe`** (recommended, installs `JustCryptDnsService`) or **`JustCryptDns-1.8.7-win-x64-portable.zip`** from **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** along with `SHA256SUMS.txt`.
+2. Both packages are self-contained (`win-x64`, Windows 10 22H2+ / Windows 11) and require no pre-installed .NET Runtime.
 
 ```powershell
 dotnet build JustCryptDns.sln -c Release
-dotnet test  JustCryptDns.sln -c Release
-dotnet run --project src/JustCryptDns.App
-
-# Build self-contained win-x64 release, portable ZIP, SHA-256 checksums, and Inno Setup installer:
-.\tools\Build-Release.ps1
+dotnet test JustCryptDns.sln -c Release --no-build
+.\tools\Build-Release.ps1 -Version "1.8.7"
 ```
 
-## Solution layout
+| Data | Installed Mode | Portable Mode (`portable.flag`) |
+|---|---|---|
+| Settings &amp; Backups | `C:\ProgramData\JustCryptDns\settings.json` (`backups\`) | `<AppDir>\data\settings.json` |
+| Logs (Serilog rolling) | `C:\ProgramData\JustCryptDns\logs\` (`ui-*.log`, `service-*.log`) | `<AppDir>\data\logs\` |
+| Update Staging | `%LOCALAPPDATA%\JustCryptDns\updates\` | `%LOCALAPPDATA%\JustCryptDns\updates\` (or portable cache) |
 
-```
-src/JustCryptDns.Core            Models, interfaces, settings schema + migration (no Windows/UI dependencies)
-src/JustCryptDns.DNS             DNS engine (Phase 4+)
-src/JustCryptDns.Network         Network information, benchmark, failover, monitoring
-src/JustCryptDns.Infrastructure  Windows integration, IPC, startup, storage, logging
-src/JustCryptDns.Service         Independent Windows Service / background host
-src/JustCryptDns.App             WPF UI (MVVM, CommunityToolkit.Mvvm)
-tests/JustCryptDns.Tests         xUnit tests (offline)
-tools/                           Developer scripts (string table, icon, window diagnostics)
-```
-
-## Data locations
-
-| What | Where |
-|---|---|
-| Settings | `%LOCALAPPDATA%\JustCryptDns\settings.json` (+ `settings.json.bak`) |
-| Logs | `%LOCALAPPDATA%\JustCryptDns\logs\ui-YYYYMMDD.log` (5 MB cap per file, 7 days by default) |
-
-No telemetry is collected. Nothing leaves the computer.
-
-## Developer notes
-
-* **UI strings** live in `tools/strings.tsv` (key | English | Vietnamese). Edit it and run
-  `tools/Generate-Strings.ps1` to regenerate `Strings.resx` / `Strings.vi.resx`. Tests verify key parity,
-  placeholders, and that every key used in XAML exists.
-* Environment variables for development:
-
-| Variable | Effect |
-|---|---|
-| `JUSTCRYPTDNS_DATA_DIR` | Use a different data folder (portable mode / testing) |
-| `JUSTCRYPTDNS_SOFTWARE_RENDER=1` | Force WPF software rendering |
-| `JUSTCRYPTDNS_SNAPSHOT_DIR` | Render pages to PNG after startup (`JUSTCRYPTDNS_SNAPSHOT_PAGES`, `JUSTCRYPTDNS_SNAPSHOT_SUFFIX`) |
+**Zero telemetry is collected.** Nothing leaves your computer.
 
 ## License
 
 Released under the [MIT License](LICENSE).
-
-# JustCryptDns [ VIETNAMESE ]
-
-Bộ công cụ bảo mật DNS nâng cao, định tuyến thông minh và tối ưu hóa DNS chơi game cho Windows 10 22H2 / Windows 11 (x64).
-
-> **Trạng thái: Sẵn sàng phát hành v1.0.0 (hoàn thành 12/12 giai đoạn).** Toàn bộ 9 phân mục chính của ứng dụng, nhân xử lý DNS cốt lõi,
-> Thư viện Resolver, Định tuyến DNS thông minh, Lọc DNS & Bộ nhớ đệm TTL, Nhân tối ưu độ trễ chơi game (Gaming Low Latency Engine),
-> Khả năng phục hồi mạng & Chuyển đổi dự phòng (Failover), Chẩn đoán mạng, Trình giám sát trực tiếp ảo hóa (Virtualized Live Monitor),
-> Tùy biến giao diện & Độ trong suốt cửa sổ, Dịch vụ chạy nền Windows Service, Khay hệ thống (System Tray), Tối ưu hóa tài nguyên
-> và Đóng gói phát hành (gói ZIP portable `win-x64` độc lập + trình cài đặt Inno Setup) đều đã được hoàn thiện và kiểm thử.
-
-<img width="1174" height="760" alt="image" src="https://github.com/user-attachments/assets/d9b94334-4911-48bf-9481-3ab493d76561" />
-
-
-## Tính năng
-
-| Hạng mục | Trạng thái |
-|---|---|
-| Khung giao diện WPF hiện đại (thanh tiêu đề tùy biến, thanh bên thu gọn được, 9 phân mục) | ✅ |
-| Chủ đề Tối / Sáng / Theo hệ thống / Tùy chỉnh, chuyển đổi tức thì khi đang chạy, bộ màu nhấn (accent color) đạt chuẩn tương phản WCAG | ✅ |
-| Độ trong suốt cửa sổ (0–90 %) hỗ trợ Mica/Acrylic trên Windows 11 & DWM Blur trên Windows 10 kèm cơ chế hạ cấp an toàn (graceful fallback) | ✅ |
-| Trang Giao diện chuyên biệt (bộ màu nhấn có sẵn & nhập mã Hex, đồng bộ màu nhấn Windows, tỷ lệ giao diện 80–150 %, cỡ chữ, mật độ thẻ, mức độ hiệu ứng chuyển động, bo góc cửa sổ, hiệu ứng phát sáng nền, khôi phục mặc định) | ✅ |
-| Dịch vụ chạy nền độc lập (`JustCryptDns.Service`) + giao tiếp liên tiến trình Named Pipe IPC bảo mật bằng ACL (`JustCryptDns.Ipc.v1`) | ✅ |
-| Biểu tượng khay hệ thống (`Shell_NotifyIconW`, không phụ thuộc WinForms) với menu ngữ cảnh đồng bộ giao diện & tùy chọn hành vi khi đóng (Thu nhỏ xuống khay / Thoát / Hỏi mỗi lần) | ✅ |
-| Tích hợp khởi động cùng Windows (`HKCU\...\Run`, ghi khóa an toàn không trùng lặp, hỗ trợ tham số `--minimized`) | ✅ |
-| Nhân xử lý DNS cốt lõi: DNS over HTTPS (RFC 8484), DNS over TLS (RFC 7858), DNSCrypt v2 (`dnscrypt-proxy`) và UDP/TCP | ✅ |
-| Proxy DNS cục bộ (`127.0.0.1`, tùy chỉnh IP/cổng, hỗ trợ IPv4 & IPv6, phát hiện xung đột cổng & chống vòng lặp DNS) | ✅ |
-| Tích hợp cấu hình DNS card mạng Windows với quy trình an toàn 6 bước (sao lưu, kiểm tra SHA-256, áp dụng, thăm dò kết nối, tự động hoàn tác, khôi phục khẩn cấp, phục hồi sau sự cố) | ✅ |
-| Thư viện Resolver đầy đủ: Cloudflare, Google, Quad9, OpenDNS, AdGuard, Control D, NextDNS, Mullvad, DNS0 + máy chủ tùy chỉnh, phân nhóm, kiểm tra hợp lệ, nhập/xuất hồ sơ JSON & kiểm tra trạng thái hoạt động trực tiếp | ✅ |
-| Định tuyến DNS thông minh: quy tắc theo tên miền (Khớp chính xác, Tên miền & Tên miền phụ, Ký tự đại diện Wildcard), thứ tự ưu tiên, hồ sơ Chơi game/Riêng tư/Bảo mật/Tùy chỉnh, máy chủ dự phòng (fallback), trình chỉnh sửa quy tắc trực quan, công cụ kiểm thử quy tắc & nhật ký định tuyến thời gian thực | ✅ |
-| Lọc DNS & Bộ nhớ đệm TTL: danh sách chặn Quảng cáo/Theo dõi/Mã độc/Lừa đảo/Thu thập dữ liệu/Tùy chỉnh, nhập tệp hosts, danh sách cho phép (allowlist), ngoại lệ tạm thời, bảo vệ tên miền thiết yếu của Windows, trình kiểm tra quyết định lọc & bộ nhớ đệm phản hồi thành công/lỗi tuân thủ TTL | ✅ |
-| Nhân tối ưu độ trễ chơi game: đo kiểm đa tên miền lặp lại (trung bình, tối thiểu, tối đa, P95, độ biến thiên trễ jitter, tỷ lệ thành công/hết thời gian chờ, điểm tin cậy), 3 cấu hình tối ưu, 8 hồ sơ game tích hợp sẵn + tùy chỉnh, cùng Chế độ Chơi game (Gaming Mode) hỗ trợ ghim phiên kết nối | ✅ |
-| Phục hồi mạng & Chuyển đổi dự phòng (Failover): chính sách dự phòng Chính/Phụ & máy chủ mã hóa, tùy chỉnh số lần thử lại, phân loại lỗi (UDP/53, TCP/53, DoH, DoT, DNSCrypt, IPv4/IPv6) & lịch sử sự kiện chuyển đổi | ✅ |
-| Chẩn đoán mạng & Trình giám sát trực tiếp ảo hóa: tra cứu bản ghi A/AAAA/CNAME/MX/TXT/NS, kiểm tra DNSSEC/DoH/DNSCrypt/rò rỉ DNS/lan truyền bản ghi/hạn chế truy cập, tách biệt rõ kết quả cục bộ và bên ngoài, cùng trình giám sát truy vấn trực tiếp & chuyển đổi dự phòng tối ưu bộ nhớ bằng ảo hóa danh sách | ✅ |
-| Tối ưu hóa tài nguyên triệt để: các chế độ giám sát Tiết kiệm điện / Cân bằng / Hiệu năng cao, Chẩn đoán hiệu năng cho nhà phát triển, tự động giải phóng RAM (working-set trimming) khi thu nhỏ xuống khay hệ thống | ✅ |
-| Giao diện Tiếng Anh / Tiếng Việt, chuyển đổi trực tiếp không cần khởi động lại | ✅ |
-| Lưu trữ cấu hình JSON phân phiên bản (schema v10) với cơ chế ghi nguyên tử (atomic save), sao lưu, tự phục hồi khi hỏng tệp và nâng cấp dữ liệu tự động | ✅ |
-| Ghi nhật ký xoay vòng có giới hạn dung lượng (Serilog) | ✅ |
-| Chống mở trùng lặp tiến trình (mở lần thứ hai sẽ tự kích hoạt cửa sổ đang chạy) | ✅ |
-| Bản phát hành `win-x64` độc lập (self-contained), gói nén ZIP portable kèm mã băm SHA-256, trình cài đặt Inno Setup (`installer/JustCryptDns.iss`), Tài liệu hướng dẫn sử dụng & Xử lý sự cố | ✅ |
-
-Xem thêm tài liệu:
-- [Hướng dẫn sử dụng](docs/USER_GUIDE.md)
-- [Hướng dẫn xử lý sự cố](docs/TROUBLESHOOTING.md)
-- [Đo kiểm hiệu năng & tài nguyên](docs/PERFORMANCE.md)
-- [Kiến trúc & Lộ trình phát triển](docs/ROADMAP.md)
-- [Thông báo về phần mềm bên thứ ba](THIRD-PARTY-NOTICES.md)
-
-## Biên dịch & Đóng gói phát hành
-
-Yêu cầu: .NET SDK 8.0 trở lên (các dự án sử dụng nền tảng `net8.0` / `net8.0-windows`), Windows 10 22H2 / Windows 11 x64.
-
-```powershell
-dotnet build JustCryptDns.sln -c Release
-dotnet test  JustCryptDns.sln -c Release
-dotnet run --project src/JustCryptDns.App
-
-# Biên dịch bản phát hành win-x64 độc lập, gói ZIP portable, mã kiểm tra SHA-256 và trình cài đặt Inno Setup:
-.\tools\Build-Release.ps1
-```
-
-## Cấu trúc mã nguồn (Solution)
-
-```
-src/JustCryptDns.Core            Mô hình dữ liệu, giao diện (interface), schema cấu hình + nâng cấp dữ liệu (không phụ thuộc Windows/UI)
-src/JustCryptDns.DNS             Nhân xử lý DNS (từ Giai đoạn 4 trở đi)
-src/JustCryptDns.Network         Thông tin mạng, đo kiểm (benchmark), chuyển đổi dự phòng, giám sát
-src/JustCryptDns.Infrastructure  Tích hợp Windows, IPC, khởi động cùng hệ thống, lưu trữ, ghi nhật ký
-src/JustCryptDns.Service         Windows Service độc lập / tiến trình chạy nền
-src/JustCryptDns.App             Giao diện WPF (MVVM, CommunityToolkit.Mvvm)
-tests/JustCryptDns.Tests         Bộ kiểm thử đơn vị xUnit (chạy ngoại tuyến)
-tools/                           Script hỗ trợ nhà phát triển (bảng chuỗi ngôn ngữ, biểu tượng, chẩn đoán cửa sổ)
-```
-
-## Vị trí lưu trữ dữ liệu
-
-| Loại dữ liệu | Đường dẫn |
-|---|---|
-| Cài đặt | `%LOCALAPPDATA%\JustCryptDns\settings.json` (+ `settings.json.bak`) |
-| Nhật ký (Logs) | `%LOCALAPPDATA%\JustCryptDns\logs\ui-YYYYMMDD.log` (giới hạn 5 MB mỗi tệp, lưu mặc định 7 ngày) |
-
-Ứng dụng không thu thập dữ liệu đo từ xa (telemetry). Không có dữ liệu nào bị gửi ra khỏi máy tính của bạn.
-
-## Ghi chú dành cho nhà phát triển
-
-- **Chuỗi giao diện (UI strings)** nằm trong tệp `tools/strings.tsv` (key | English | Vietnamese). Sau khi chỉnh sửa, hãy chạy
-  `tools/Generate-Strings.ps1` để tạo lại tệp `Strings.resx` / `Strings.vi.resx`. Bộ kiểm thử sẽ tự động xác minh sự đồng bộ của khóa (key),
-  tham số định dạng (placeholder) và đảm bảo mọi khóa dùng trong XAML đều tồn tại.
-- Các biến môi trường hỗ trợ phát triển:
-
-| Biến môi trường | Tác dụng |
-|---|---|
-| `JUSTCRYPTDNS_DATA_DIR` | Chỉ định thư mục dữ liệu khác (chế độ portable / kiểm thử) |
-| `JUSTCRYPTDNS_SOFTWARE_RENDER=1` | Buộc WPF sử dụng chế độ kết xuất phần mềm (software rendering) |
-| `JUSTCRYPTDNS_SNAPSHOT_DIR` | Xuất ảnh chụp PNG các trang giao diện sau khi khởi động (`JUSTCRYPTDNS_SNAPSHOT_PAGES`, `JUSTCRYPTDNS_SNAPSHOT_SUFFIX`) |
-
-## Giấy phép
-
-Phát hành theo [Giấy phép MIT](LICENSE).

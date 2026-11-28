@@ -8,6 +8,7 @@ using System.Text.Json;
 using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Models;
+using JustCryptDns.DNS.Proxy;
 using JustCryptDns.DNS.Resolver;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,8 @@ public interface IDnsCryptProxyManager : IAsyncDisposable
     bool IsInstalled { get; }
 
     bool IsRunning { get; }
+
+    int ActivePort => 0;
 
     string? InstalledVersion { get; }
 
@@ -46,7 +49,9 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
 {
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/DNSCrypt/dnscrypt-proxy/releases/latest";
 
-    private sealed record RunningProcessState(Process Process, string ResolverId, int Port);
+    private static readonly int[] CandidateFallbackPorts = [15354, 15355, 15356, 25354, 35354];
+
+    private sealed record RunningProcessState(Process Process, string ResolverId, int RequestedPort, int BoundPort);
 
     private readonly IAppPaths _paths;
     private readonly ILogger<DnsCryptProxyManager> _logger;
@@ -56,6 +61,7 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
     private RunningProcessState? _runningState;
     private nint _jobHandle;
     private DnsResolverEndpoint? _activeResolver;
+    private int _requestedPort;
     private int _activePort;
     private bool _shouldBeRunning;
     private int _crashRestartCount;
@@ -73,11 +79,13 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
 
     public string ExecutablePath => Path.Combine(SubDirectory, "dnscrypt-proxy.exe");
 
-    public string ConfigFilePath => Path.Combine(SubDirectory, "dnscrypt-proxy-runtime.toml");
+    public string ConfigFilePath => Path.Combine(SubDirectory, $"dnscrypt-proxy-runtime-{Environment.ProcessId}.toml");
 
     public bool IsInstalled => File.Exists(ExecutablePath);
 
     public bool IsRunning => _process is { HasExited: false };
+
+    public int ActivePort => _runningState?.BoundPort ?? _activePort;
 
     public string? InstalledVersion { get; private set; }
 
@@ -266,6 +274,55 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
         }
     }
 
+    public static int SelectAvailablePort(
+        int preferredPort,
+        Func<int, bool>? isPortFree = null,
+        int? excludePort = null)
+    {
+        var probe = isPortFree ?? (port => PortConflictDetector.CanBindUdpAndTcp(IPAddress.Loopback, port));
+
+        if (preferredPort is >= 1024 and <= 65535
+            && preferredPort != excludePort
+            && probe(preferredPort))
+        {
+            return preferredPort;
+        }
+
+        foreach (var candidate in CandidateFallbackPorts)
+        {
+            if (candidate != preferredPort && candidate != excludePort && probe(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        for (var i = 0; i < 8; i++)
+        {
+            try
+            {
+                var ephemeral = PortConflictDetector.GetEphemeralPort(IPAddress.Loopback);
+                if (ephemeral is >= 1024 and <= 65535 && ephemeral != excludePort && probe(ephemeral))
+                {
+                    return ephemeral;
+                }
+            }
+            catch
+            {
+                // Ignore transient ephemeral probe error and retry next candidate.
+            }
+        }
+
+        return preferredPort is >= 1024 and <= 65535
+            ? preferredPort
+            : DnsSettings.DefaultDnsCryptInternalPort;
+    }
+
+    public static bool IsBindConflictError(string? stderr) =>
+        !string.IsNullOrWhiteSpace(stderr)
+        && (stderr.Contains("bind:", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("Only one usage of each socket address", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("address already in use", StringComparison.OrdinalIgnoreCase));
+
     public async Task<(bool Success, string? Error)> EnsureRunningAsync(
         DnsResolverEndpoint resolver,
         int internalPort,
@@ -276,7 +333,7 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
         // Lock-free fast path when dnscrypt-proxy is already healthy for this resolver and port.
         if (_runningState is { } running
             && string.Equals(running.ResolverId, resolver.Id, StringComparison.OrdinalIgnoreCase)
-            && running.Port == internalPort
+            && (running.RequestedPort == internalPort || running.BoundPort == internalPort)
             && IsProcessAliveSafe(running.Process))
         {
             return (true, null);
@@ -295,7 +352,9 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
                 return (false, $"dnscrypt-proxy.exe is not installed at '{ExecutablePath}'. Install it from DNS Manager or choose DoH/DoT.");
             }
 
-            if (IsRunning && _activeResolver?.Id == resolver.Id && _activePort == internalPort)
+            if (IsRunning
+                && string.Equals(_activeResolver?.Id, resolver.Id, StringComparison.OrdinalIgnoreCase)
+                && (_requestedPort == internalPort || _activePort == internalPort))
             {
                 return (true, null);
             }
@@ -308,67 +367,100 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
             await StopCoreAsync().ConfigureAwait(false);
             Directory.CreateDirectory(SubDirectory);
 
-            var toml = BuildTomlConfig(resolver, internalPort);
-            await File.WriteAllTextAsync(ConfigFilePath, toml, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-
-            var psi = new ProcessStartInfo(ExecutablePath, $"-config \"{ConfigFilePath}\"")
+            var boundPort = SelectAvailablePort(internalPort);
+            if (boundPort != internalPort)
             {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                WorkingDirectory = SubDirectory,
-            };
+                _logger.LogInformation(
+                    "Configured DNSCrypt internal port {RequestedPort} is in use; automatically using 127.0.0.1:{BoundPort}.",
+                    internalPort,
+                    boundPort);
+            }
 
-            var stderrBuffer = new StringBuilder();
-            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            process.OutputDataReceived += static (_, _) => { };
-            process.ErrorDataReceived += (_, args) =>
+            Process? startedProcess = null;
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                if (!string.IsNullOrEmpty(args.Data))
+                var toml = BuildTomlConfig(resolver, boundPort);
+                await File.WriteAllTextAsync(ConfigFilePath, toml, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+
+                var psi = new ProcessStartInfo(ExecutablePath, $"-config \"{ConfigFilePath}\"")
                 {
-                    lock (stderrBuffer)
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = SubDirectory,
+                };
+
+                var stderrBuffer = new StringBuilder();
+                var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                process.OutputDataReceived += static (_, _) => { };
+                process.ErrorDataReceived += (_, args) =>
+                {
+                    if (!string.IsNullOrEmpty(args.Data))
                     {
-                        if (stderrBuffer.Length < 4096)
+                        lock (stderrBuffer)
                         {
-                            stderrBuffer.AppendLine(args.Data);
+                            if (stderrBuffer.Length < 4096)
+                            {
+                                stderrBuffer.AppendLine(args.Data);
+                            }
                         }
                     }
-                }
-            };
-            process.Exited += OnChildProcessExited;
-            if (!process.Start())
-            {
-                process.Dispose();
-                return (false, "Failed to start dnscrypt-proxy process.");
-            }
-
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-
-            // Give the process a brief moment to bind or fail on configuration error.
-            try
-            {
-                await Task.Delay(250, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                process.Exited -= OnChildProcessExited;
-                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
-                process.Dispose();
-                throw;
-            }
-
-            if (process.HasExited)
-            {
-                string err;
-                lock (stderrBuffer)
+                };
+                process.Exited += OnChildProcessExited;
+                if (!process.Start())
                 {
-                    err = stderrBuffer.ToString().Trim();
+                    process.Dispose();
+                    return (false, "Failed to start dnscrypt-proxy process.");
                 }
 
-                process.Dispose();
-                return (false, string.IsNullOrWhiteSpace(err) ? "dnscrypt-proxy exited immediately." : err);
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+
+                // Give the process a brief moment to bind or fail on configuration error.
+                try
+                {
+                    await Task.Delay(250, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    process.Exited -= OnChildProcessExited;
+                    try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+                    process.Dispose();
+                    throw;
+                }
+
+                if (process.HasExited)
+                {
+                    string err;
+                    lock (stderrBuffer)
+                    {
+                        err = stderrBuffer.ToString().Trim();
+                    }
+
+                    process.Dispose();
+                    if (attempt == 0 && IsBindConflictError(err))
+                    {
+                        var nextPort = SelectAvailablePort(DnsSettings.DefaultDnsCryptInternalPort, excludePort: boundPort);
+                        _logger.LogWarning(
+                            "dnscrypt-proxy failed to bind 127.0.0.1:{FailedPort}; retrying on 127.0.0.1:{NextPort}. Error: {Error}",
+                            boundPort,
+                            nextPort,
+                            err);
+                        boundPort = nextPort;
+                        continue;
+                    }
+
+                    return (false, string.IsNullOrWhiteSpace(err) ? "dnscrypt-proxy exited immediately." : err);
+                }
+
+                startedProcess = process;
+                break;
+            }
+
+            if (startedProcess is null)
+            {
+                return (false, "Failed to start dnscrypt-proxy process.");
             }
 
             var nowUtc = DateTimeOffset.UtcNow;
@@ -378,14 +470,15 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
             }
 
             _lastStartUtc = nowUtc;
-            _process = process;
+            _process = startedProcess;
             _activeResolver = resolver;
-            _activePort = internalPort;
+            _requestedPort = internalPort;
+            _activePort = boundPort;
             _shouldBeRunning = true;
-            _runningState = new RunningProcessState(process, resolver.Id, internalPort);
+            _runningState = new RunningProcessState(startedProcess, resolver.Id, internalPort, boundPort);
             Volatile.Write(ref _haltedUntilTick, 0);
-            AttachProcessToKillOnCloseJob(process);
-            _logger.LogInformation("dnscrypt-proxy started for {Resolver} on 127.0.0.1:{Port}", resolver.Id, internalPort);
+            AttachProcessToKillOnCloseJob(startedProcess);
+            _logger.LogInformation("dnscrypt-proxy started for {Resolver} on 127.0.0.1:{Port}", resolver.Id, boundPort);
             return (true, null);
         }
         finally
@@ -428,6 +521,17 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
         {
             await StopCoreAsync().ConfigureAwait(false);
             CloseJobHandle();
+            try
+            {
+                if (File.Exists(ConfigFilePath))
+                {
+                    File.Delete(ConfigFilePath);
+                }
+            }
+            catch
+            {
+                // Ignore temp config cleanup failure on shutdown.
+            }
         }
         finally
         {
@@ -495,7 +599,8 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
                 await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt)).ConfigureAwait(false);
                 if (_shouldBeRunning && Volatile.Read(ref _disposed) == 0 && _activeResolver is { } resolver)
                 {
-                    await EnsureRunningAsync(resolver, _activePort).ConfigureAwait(false);
+                    var targetPort = _requestedPort > 0 ? _requestedPort : _activePort;
+                    await EnsureRunningAsync(resolver, targetPort).ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (ex is ObjectDisposedException or OperationCanceledException)
@@ -687,7 +792,8 @@ public sealed class DnsCryptUpstream : IDnsUpstreamClient
             return new DnsQueryResult(false, [], 0, resolver.Id, Protocol, error);
         }
 
-        var endpoint = new IPEndPoint(IPAddress.Loopback, internalPort);
+        var targetPort = _manager.ActivePort > 0 ? _manager.ActivePort : internalPort;
+        var endpoint = new IPEndPoint(IPAddress.Loopback, targetPort);
         return await UdpTcpDnsUpstream.QueryEndpointAsync(
             queryWire,
             endpoint,
