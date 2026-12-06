@@ -57,7 +57,7 @@ public sealed class IpEnrichmentService : IIpEnrichmentService
         {
             Timeout = TimeSpan.FromSeconds(3),
         };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.8.8");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.8.9");
         LoadDiskCache();
     }
 

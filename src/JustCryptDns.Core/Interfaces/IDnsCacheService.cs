@@ -28,6 +28,18 @@ public interface IDnsCacheService
         return TryGetResponse(queryWire, out responseBytes);
     }
 
+    /// <summary>
+    /// Fast-path cache lookup using an already-parsed question so callers avoid parsing the DNS wire query twice.
+    /// </summary>
+    bool TryGetResponse(
+        ReadOnlySpan<byte> queryWire,
+        ushort transactionId,
+        string questionName,
+        ushort recordType,
+        out byte[] responseBytes,
+        out bool shouldPrefetch) =>
+        TryGetResponse(queryWire, out responseBytes, out shouldPrefetch);
+
     bool TryGetStaleResponse(ReadOnlySpan<byte> queryWire, out byte[] responseBytes)
     {
         responseBytes = [];

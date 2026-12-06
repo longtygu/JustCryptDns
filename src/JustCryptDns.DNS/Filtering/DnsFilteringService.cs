@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Net;
 using System.Text;
 using JustCryptDns.Core.Configuration;
@@ -136,10 +137,12 @@ public sealed class DnsFilteringService : IDnsFilteringService
     private static readonly Dictionary<string, DnsBlocklistSource> BuiltInSeedsById =
         BuiltInBlocklists.All.ToDictionary(b => b.Id, StringComparer.OrdinalIgnoreCase);
 
+    private sealed record BlocklistHitMeta(string Id, string Name, BlocklistCategory Category);
+
     private sealed record CompiledFilteringSnapshot(
         FilteringSettings SourceSettings,
         long BlocklistVersion,
-        IReadOnlyList<(string Id, string Name, BlocklistCategory Category, HashSet<string> Domains)> EnabledBlocklists);
+        FrozenDictionary<string, BlocklistHitMeta> MergedBlockedDomains);
 
     private readonly ISettingsService _settings;
     private readonly IAppPaths? _paths;
@@ -534,23 +537,20 @@ public sealed class DnsFilteringService : IDnsFilteringService
             }
         }
 
-        // 4. Enabled blocklists (use cached snapshot to avoid cloning lists on every DNS query)
+        // 4. Enabled blocklists (single O(1) FrozenDictionary lookup across all enabled lists)
         var snapshot = GetCompiledSnapshot();
-        foreach (var (id, name, category, set) in snapshot.EnabledBlocklists)
+        if (TryMatchDomainOrParent(norm, snapshot.MergedBlockedDomains, out var hit))
         {
-            if (MatchesDomainOrParentInSet(norm, set))
+            return FinalizeDecision(new FilterDecision
             {
-                return FinalizeDecision(new FilterDecision
-                {
-                    Domain = norm,
-                    IsBlocked = true,
-                    Action = FilterAction.BlockedByBlocklist,
-                    MatchedRuleOrListId = id,
-                    MatchedRuleOrListName = name,
-                    Category = category,
-                    Reason = $"Blocked by '{name}' ({category}).",
-                }, recordStats);
-            }
+                Domain = norm,
+                IsBlocked = true,
+                Action = FilterAction.BlockedByBlocklist,
+                MatchedRuleOrListId = hit.Id,
+                MatchedRuleOrListName = hit.Name,
+                Category = hit.Category,
+                Reason = $"Blocked by '{hit.Name}' ({hit.Category}).",
+            }, recordStats);
         }
 
         return new FilterDecision
@@ -558,7 +558,7 @@ public sealed class DnsFilteringService : IDnsFilteringService
             Domain = norm,
             IsBlocked = false,
             Action = FilterAction.Allowed,
-            Reason = $"'{norm}' is not on any enabled blocklist.",
+            Reason = "Allowed",
         };
     }
 
@@ -611,27 +611,41 @@ public sealed class DnsFilteringService : IDnsFilteringService
             }
 
             var configured = cfg.Blocklists ?? BuiltInBlocklists.All.ToList();
-            var enabledLists = new List<(string Id, string Name, BlocklistCategory Category, HashSet<string> Domains)>(configured.Count);
+            var merged = new Dictionary<string, BlocklistHitMeta>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in configured)
             {
-                if (item.IsEnabled && _listDomains.TryGetValue(item.Id, out var set))
+                if (item.IsEnabled && _listDomains.TryGetValue(item.Id, out var set) && set.Count > 0)
                 {
-                    enabledLists.Add((item.Id, item.Name, item.Category, set));
+                    var meta = new BlocklistHitMeta(item.Id, item.Name, item.Category);
+                    foreach (var domain in set)
+                    {
+                        merged.TryAdd(domain, meta);
+                    }
                 }
             }
 
-            var rebuilt = new CompiledFilteringSnapshot(cfg, version, enabledLists);
+            var frozen = merged.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+            var rebuilt = new CompiledFilteringSnapshot(cfg, version, frozen);
             Volatile.Write(ref _compiledSnapshot, rebuilt);
             return rebuilt;
         }
     }
 
-    private static bool MatchesDomainOrParentInSet(string normalizedDomain, HashSet<string> domainSet)
+    private static bool TryMatchDomainOrParent(
+        string normalizedDomain,
+        FrozenDictionary<string, BlocklistHitMeta> mergedDomains,
+        out BlocklistHitMeta hit)
     {
+        if (mergedDomains.Count == 0)
+        {
+            hit = null!;
+            return false;
+        }
+
         var current = normalizedDomain;
         while (true)
         {
-            if (domainSet.Contains(current))
+            if (mergedDomains.TryGetValue(current, out hit!))
             {
                 return true;
             }
@@ -639,12 +653,14 @@ public sealed class DnsFilteringService : IDnsFilteringService
             var dot = current.IndexOf('.');
             if (dot < 0 || dot == current.Length - 1)
             {
+                hit = null!;
                 return false;
             }
 
             var remainder = current[(dot + 1)..];
             if (!remainder.Contains('.'))
             {
+                hit = null!;
                 return false;
             }
 

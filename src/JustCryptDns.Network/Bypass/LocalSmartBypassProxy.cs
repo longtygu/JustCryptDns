@@ -22,7 +22,9 @@ namespace JustCryptDns.Network.Bypass;
 /// </summary>
 public sealed class LocalSmartBypassProxy : IAsyncDisposable
 {
-    private const int RelayBufferSize = 32 * 1024;
+    private const int RelayBufferSize = 64 * 1024;
+    private const int MaxBurstChunksPerRent = 8;
+    private const long IdleTimerRefreshIntervalMs = 15_000;
     private const int MaxConcurrentSessions = 512;
     private static readonly TimeSpan SocketIdleTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan HalfCloseDrainTimeout = TimeSpan.FromSeconds(10);
@@ -286,7 +288,7 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         headerCts.CancelAfter(4000);
         var hCt = headerCts.Token;
-        var headerBytes = await UpstreamTunnelConnector.ReadHttpHeadersExactAsync(client.Client, stream, 8192, hCt).ConfigureAwait(false);
+        var (headerBytes, trailingBytes) = await UpstreamTunnelConnector.ReadHttpHeadersWithTrailingAsync(stream, 8192, hCt).ConfigureAwait(false);
         if (headerBytes.Length == 0)
         {
             return;
@@ -326,8 +328,7 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
             }
 
             await stream.WriteAsync(Http200EstablishedBytes, hCt).ConfigureAwait(false);
-            await stream.FlushAsync(hCt).ConfigureAwait(false);
-            await StreamSessionAsync(client, stream, host, port, "HTTP CONNECT", preBufferedPayload: null, ct).ConfigureAwait(false);
+            await StreamSessionAsync(client, stream, host, port, "HTTP CONNECT", preBufferedPayload: trailingBytes.Length > 0 ? trailingBytes : null, ct).ConfigureAwait(false);
             return;
         }
 
@@ -383,7 +384,19 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
 
         rebuilt.Append("Connection: close\r\n\r\n");
         var rewrittenHeaderBytes = Encoding.ASCII.GetBytes(rebuilt.ToString());
-        await StreamSessionAsync(client, stream, plainHost, plainPort, "HTTP", rewrittenHeaderBytes, ct).ConfigureAwait(false);
+        byte[] plainPayload;
+        if (trailingBytes.Length > 0)
+        {
+            plainPayload = new byte[rewrittenHeaderBytes.Length + trailingBytes.Length];
+            rewrittenHeaderBytes.CopyTo(plainPayload, 0);
+            trailingBytes.CopyTo(plainPayload, rewrittenHeaderBytes.Length);
+        }
+        else
+        {
+            plainPayload = rewrittenHeaderBytes;
+        }
+
+        await StreamSessionAsync(client, stream, plainHost, plainPort, "HTTP", plainPayload, ct).ConfigureAwait(false);
     }
 
     private static bool HttpHeaderIndicatesRequestBody(ReadOnlySpan<byte> payload)
@@ -1034,28 +1047,57 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         Socket destinationSocket,
         CancellationToken ct)
     {
+        using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idleCts.CancelAfter(SocketIdleTimeout);
+        var lastTimerResetTick = Environment.TickCount64;
+        var idleToken = idleCts.Token;
+
         try
         {
             while (!ct.IsCancellationRequested)
             {
-                using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                idleCts.CancelAfter(SocketIdleTimeout);
+                // Zero-buffer wait only when idle so keep-alive browser sockets hold 0 KB of pooled memory,
+                // while active streams drain continuously without double WSARecv syscalls per chunk.
+                if (!source.DataAvailable)
+                {
+                    var nowIdle = Environment.TickCount64;
+                    if (nowIdle - lastTimerResetTick >= IdleTimerRefreshIntervalMs)
+                    {
+                        idleCts.CancelAfter(SocketIdleTimeout);
+                        lastTimerResetTick = nowIdle;
+                    }
 
-                // Zero-buffer wait so idle keep-alive browser sockets hold 0 KB of pooled relay memory.
-                _ = await source.ReadAsync(Memory<byte>.Empty, idleCts.Token).ConfigureAwait(false);
+                    _ = await source.ReadAsync(Memory<byte>.Empty, idleToken).ConfigureAwait(false);
+                }
 
                 var buffer = ArrayPool<byte>.Shared.Rent(RelayBufferSize);
                 try
                 {
-                    var read = await source.ReadAsync(buffer.AsMemory(0, RelayBufferSize), idleCts.Token).ConfigureAwait(false);
-                    if (read <= 0)
+                    var chunks = 0;
+                    while (chunks < MaxBurstChunksPerRent)
                     {
-                        try { destinationSocket.Shutdown(SocketShutdown.Send); } catch { }
-                        break;
+                        var read = await source.ReadAsync(buffer.AsMemory(0, RelayBufferSize), idleToken).ConfigureAwait(false);
+                        if (read <= 0)
+                        {
+                            try { destinationSocket.Shutdown(SocketShutdown.Send); } catch { }
+                            return;
+                        }
+
+                        await destination.WriteAsync(buffer.AsMemory(0, read), idleToken).ConfigureAwait(false);
+                        chunks++;
+
+                        if (!source.DataAvailable)
+                        {
+                            break;
+                        }
                     }
 
-                    await destination.WriteAsync(buffer.AsMemory(0, read), idleCts.Token).ConfigureAwait(false);
-                    await destination.FlushAsync(idleCts.Token).ConfigureAwait(false);
+                    var nowActive = Environment.TickCount64;
+                    if (nowActive - lastTimerResetTick >= IdleTimerRefreshIntervalMs)
+                    {
+                        idleCts.CancelAfter(SocketIdleTimeout);
+                        lastTimerResetTick = nowActive;
+                    }
                 }
                 finally
                 {

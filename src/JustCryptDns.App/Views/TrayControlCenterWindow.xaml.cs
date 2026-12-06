@@ -1,6 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using JustCryptDns.App.Localization;
+using JustCryptDns.App.Services;
 using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Ipc;
@@ -10,6 +13,17 @@ namespace JustCryptDns.App.Views;
 
 public partial class TrayControlCenterWindow : Window
 {
+    private sealed record ModeVisualPalette(SolidColorBrush Accent, SolidColorBrush ActiveBg, SolidColorBrush ActiveBorder, SolidColorBrush AutoTargetBorder);
+
+    private static readonly Dictionary<AppOperationMode, ModeVisualPalette> ModePalettes = new()
+    {
+        [AppOperationMode.HighSpeed] = CreatePalette(Color.FromRgb(0xFF, 0x9F, 0x1C)),
+        [AppOperationMode.Gaming] = CreatePalette(Color.FromRgb(0x00, 0xD4, 0xFF)),
+        [AppOperationMode.Balanced] = CreatePalette(Color.FromRgb(0x4F, 0x8C, 0xFF)),
+        [AppOperationMode.Auto] = CreatePalette(Color.FromRgb(0x2D, 0xD4, 0xBF)),
+        [AppOperationMode.Security] = CreatePalette(Color.FromRgb(0x3D, 0xD6, 0x8C)),
+    };
+
     private readonly IServiceClient? _serviceClient;
     private readonly IDnsEngine? _localEngine;
     private readonly IBypassEngineService? _bypassEngine;
@@ -17,12 +31,14 @@ public partial class TrayControlCenterWindow : Window
     private readonly ISettingsService? _settings;
     private readonly IFirewallBlocklistCoordinator? _firewall;
     private readonly IDnsCacheService? _cache;
+    private readonly IOperationModeService? _operationMode;
     private readonly Action? _openRequested;
     private readonly Action? _exitRequested;
     private bool _isCaptivePaused;
+    private bool _isModeSwitchInFlight;
 
     public TrayControlCenterWindow()
-        : this(null, null, null, null, null, null, null, null, null)
+        : this(null, null, null, null, null, null, null, null, null, null)
     {
     }
 
@@ -35,7 +51,8 @@ public partial class TrayControlCenterWindow : Window
         IFirewallBlocklistCoordinator? firewall,
         IDnsCacheService? cache,
         Action? openRequested,
-        Action? exitRequested)
+        Action? exitRequested,
+        IOperationModeService? operationMode = null)
     {
         _serviceClient = serviceClient;
         _localEngine = localEngine;
@@ -44,6 +61,7 @@ public partial class TrayControlCenterWindow : Window
         _settings = settings;
         _firewall = firewall;
         _cache = cache;
+        _operationMode = operationMode;
         _openRequested = openRequested;
         _exitRequested = exitRequested;
 
@@ -69,6 +87,19 @@ public partial class TrayControlCenterWindow : Window
         Closed += (_, _) => DetachServiceEvents();
     }
 
+    private static ModeVisualPalette CreatePalette(Color accent)
+    {
+        var accentBrush = new SolidColorBrush(accent);
+        accentBrush.Freeze();
+        var activeBg = new SolidColorBrush(Color.FromArgb(0x2E, accent.R, accent.G, accent.B));
+        activeBg.Freeze();
+        var activeBorder = new SolidColorBrush(Color.FromArgb(0xDD, accent.R, accent.G, accent.B));
+        activeBorder.Freeze();
+        var autoTargetBorder = new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B));
+        autoTargetBorder.Freeze();
+        return new ModeVisualPalette(accentBrush, activeBg, activeBorder, autoTargetBorder);
+    }
+
     private void OnWindowVisibilityChanged(object? sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsVisible)
@@ -77,6 +108,12 @@ public partial class TrayControlCenterWindow : Window
             {
                 _serviceClient.StateChanged -= OnServiceClientStateChanged;
                 _serviceClient.StateChanged += OnServiceClientStateChanged;
+            }
+
+            if (_operationMode is not null)
+            {
+                _operationMode.StateChanged -= OnOperationModeStateChanged;
+                _operationMode.StateChanged += OnOperationModeStateChanged;
             }
         }
         else
@@ -91,7 +128,15 @@ public partial class TrayControlCenterWindow : Window
         {
             _serviceClient.StateChanged -= OnServiceClientStateChanged;
         }
+
+        if (_operationMode is not null)
+        {
+            _operationMode.StateChanged -= OnOperationModeStateChanged;
+        }
     }
+
+    private void OnOperationModeStateChanged(object? sender, OperationModeState state) =>
+        OnServiceClientStateChanged(sender, EventArgs.Empty);
 
     private void OnServiceClientStateChanged(object? sender, EventArgs e)
     {
@@ -142,6 +187,8 @@ public partial class TrayControlCenterWindow : Window
         var stateText = dnsEnabled ? loc["Strip_On"] : loc["Strip_Off"];
         ResolverSummaryText.Text = $"{stateText} · {resolverName}";
 
+        RefreshOperationModeButtons(loc);
+
         CaptiveButton.Content = loc[_isCaptivePaused ? "TrayPopup_CaptiveResume" : "TrayPopup_CaptivePause"];
 
         if (_firewall is not null)
@@ -151,6 +198,119 @@ public partial class TrayControlCenterWindow : Window
         else
         {
             LockdownToggle.IsChecked = false;
+        }
+    }
+
+    private void RefreshOperationModeButtons(LocalizationManager loc)
+    {
+        var modeState = _operationMode?.CurrentState;
+        var selected = modeState?.SelectedMode
+            ?? _settings?.Current.OperationMode.ActiveMode
+            ?? AppOperationMode.Balanced;
+        var effective = modeState?.EffectiveMode
+            ?? (selected == AppOperationMode.Auto ? AppOperationMode.Balanced : selected);
+
+        var selectedPalette = ModePalettes.TryGetValue(selected, out var sp) ? sp : ModePalettes[AppOperationMode.Balanced];
+        ActiveModeBadgeText.Foreground = selectedPalette.Accent;
+        ActiveModeBadgeText.Text = selected == AppOperationMode.Auto
+            ? $"{GetModeDisplayName(loc, AppOperationMode.Auto)} → {GetModeDisplayName(loc, effective)}"
+            : GetModeDisplayName(loc, selected);
+
+        var primaryText = TryFindResource("Brush.TextPrimary") as Brush ?? Brushes.White;
+        var secondaryText = TryFindResource("Brush.TextSecondary") as Brush ?? Brushes.Gray;
+
+        ApplyModeButtonVisual(AppOperationMode.HighSpeed, BtnModeHighSpeed, IconModeHighSpeed, LabelModeHighSpeed, selected, effective, primaryText, secondaryText);
+        ApplyModeButtonVisual(AppOperationMode.Gaming, BtnModeGaming, IconModeGaming, LabelModeGaming, selected, effective, primaryText, secondaryText);
+        ApplyModeButtonVisual(AppOperationMode.Balanced, BtnModeBalanced, IconModeBalanced, LabelModeBalanced, selected, effective, primaryText, secondaryText);
+        ApplyModeButtonVisual(AppOperationMode.Auto, BtnModeAuto, IconModeAuto, LabelModeAuto, selected, effective, primaryText, secondaryText);
+        ApplyModeButtonVisual(AppOperationMode.Security, BtnModeSecurity, IconModeSecurity, LabelModeSecurity, selected, effective, primaryText, secondaryText);
+    }
+
+    private static void ApplyModeButtonVisual(
+        AppOperationMode mode,
+        Button button,
+        TextBlock icon,
+        TextBlock label,
+        AppOperationMode selected,
+        AppOperationMode effective,
+        Brush primaryText,
+        Brush secondaryText)
+    {
+        var palette = ModePalettes[mode];
+        var isSelected = mode == selected;
+        var isAutoEffective = selected == AppOperationMode.Auto && mode != AppOperationMode.Auto && mode == effective;
+
+        if (isSelected)
+        {
+            button.Background = palette.ActiveBg;
+            button.BorderBrush = palette.ActiveBorder;
+            icon.Foreground = palette.Accent;
+            label.Foreground = primaryText;
+            label.FontWeight = FontWeights.Bold;
+        }
+        else if (isAutoEffective)
+        {
+            button.Background = Brushes.Transparent;
+            button.BorderBrush = palette.AutoTargetBorder;
+            icon.Foreground = palette.Accent;
+            label.Foreground = primaryText;
+            label.FontWeight = FontWeights.SemiBold;
+        }
+        else
+        {
+            button.Background = Brushes.Transparent;
+            button.BorderBrush = Brushes.Transparent;
+            icon.Foreground = secondaryText;
+            label.Foreground = secondaryText;
+            label.FontWeight = FontWeights.Normal;
+        }
+    }
+
+    private static string GetModeDisplayName(LocalizationManager loc, AppOperationMode mode) => mode switch
+    {
+        AppOperationMode.HighSpeed => loc["Mode_HighSpeed"],
+        AppOperationMode.Gaming => loc["Mode_Gaming"],
+        AppOperationMode.Balanced => loc["Mode_Balanced"],
+        AppOperationMode.Auto => loc["Mode_Auto"],
+        AppOperationMode.Security => loc["Mode_Security"],
+        _ => loc["Mode_Balanced"],
+    };
+
+    private void OnSelectHighSpeedClick(object sender, RoutedEventArgs e) => _ = SelectModeAsync(AppOperationMode.HighSpeed);
+    private void OnSelectGamingClick(object sender, RoutedEventArgs e) => _ = SelectModeAsync(AppOperationMode.Gaming);
+    private void OnSelectBalancedClick(object sender, RoutedEventArgs e) => _ = SelectModeAsync(AppOperationMode.Balanced);
+    private void OnSelectAutoClick(object sender, RoutedEventArgs e) => _ = SelectModeAsync(AppOperationMode.Auto);
+    private void OnSelectSecurityClick(object sender, RoutedEventArgs e) => _ = SelectModeAsync(AppOperationMode.Security);
+
+    internal async Task SelectModeAsync(AppOperationMode mode)
+    {
+        if (_isModeSwitchInFlight)
+        {
+            return;
+        }
+
+        _isModeSwitchInFlight = true;
+        ModeBarBorder.IsEnabled = false;
+        try
+        {
+            if (_operationMode is not null)
+            {
+                await _operationMode.SetModeAsync(mode).ConfigureAwait(true);
+            }
+            else if (_settings is not null)
+            {
+                await _settings.UpdateAsync(s => s.OperationMode.ActiveMode = mode).ConfigureAwait(true);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Keep tray flyout resilient on transient engine/service errors.
+        }
+        finally
+        {
+            _isModeSwitchInFlight = false;
+            ModeBarBorder.IsEnabled = true;
+            RefreshState();
         }
     }
 

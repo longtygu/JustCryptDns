@@ -168,11 +168,18 @@ public partial class DashboardView : UserControl
             }
 
             _wasEngineRunning = nowRunning;
-            _frameTimer.Interval = _attachedVm.MinimizeVisualEffects
-                ? TimeSpan.FromMilliseconds(66)
-                : TimeSpan.FromMilliseconds(33);
+            UpdateFrameTimerInterval();
             ApplyStatusPulseFrame(reset: !_frameTimer.IsEnabled);
         }
+    }
+
+    private void UpdateFrameTimerInterval()
+    {
+        var lowOverhead = _attachedVm?.MinimizeVisualEffects == true;
+        var pulseOff = _attachedVm?.StatusPulseStyle == StatusPulseStyle.Off;
+        _frameTimer.Interval = lowOverhead
+            ? TimeSpan.FromMilliseconds(100)
+            : (pulseOff ? TimeSpan.FromMilliseconds(66) : TimeSpan.FromMilliseconds(33));
     }
 
     private void OnHostStateChanged(object? sender, EventArgs e) => UpdateMotionState();
@@ -203,6 +210,7 @@ public partial class DashboardView : UserControl
 
         if (shouldRun)
         {
+            UpdateFrameTimerInterval();
             if (!_frameTimer.IsEnabled)
             {
                 _lastFrameTimestamp = Stopwatch.GetTimestamp();
@@ -238,12 +246,6 @@ public partial class DashboardView : UserControl
     private void ApplyStatusPulseFrame(bool reset)
     {
         var style = _attachedVm?.StatusPulseStyle ?? StatusPulseStyle.Breathing;
-        var running = _attachedVm?.IsEngineRunning ?? false;
-
-        var activeColor = TryFindResource(running ? "Brush.Success" : "Brush.Danger") is SolidColorBrush scb
-            ? scb.Color
-            : (running ? Color.FromRgb(0x3D, 0xD6, 0x8C) : Color.FromRgb(0xFF, 0x6B, 0x6B));
-
         var disabled = reset || style == StatusPulseStyle.Off;
         var frame = disabled
             ? StatusPulseMath.Evaluate(StatusPulseStyle.Off, 0.0)
@@ -253,15 +255,13 @@ public partial class DashboardView : UserControl
         ShieldHaloScale.ScaleX = frame.HaloScale;
         ShieldHaloScale.ScaleY = frame.HaloScale;
         ShieldBadge.Opacity = frame.SurfaceOpacity;
-        ShieldGlowEffect.Color = activeColor;
-        ShieldGlowEffect.Opacity = disabled ? 0.0 : 0.25 + (0.65 * frame.Intensity);
+        ShieldSoftGlow.Opacity = disabled ? 0.0 : 0.08 + (0.20 * frame.Intensity);
 
         EngineButtonHalo.Opacity = frame.HaloOpacity;
         EngineButtonHaloScale.ScaleX = 1.0 + ((frame.HaloScale - 1.0) * 0.25);
         EngineButtonHaloScale.ScaleY = 1.0 + ((frame.HaloScale - 1.0) * 0.55);
         ToggleEngineButton.Opacity = frame.SurfaceOpacity;
-        EngineButtonGlow.Color = activeColor;
-        EngineButtonGlow.Opacity = disabled ? 0.0 : 0.20 + (0.65 * frame.Intensity);
+        EngineButtonSoftGlow.Opacity = disabled ? 0.0 : 0.08 + (0.18 * frame.Intensity);
     }
 
     private void OnFrameTick(object? sender, EventArgs e)

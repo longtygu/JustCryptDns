@@ -74,6 +74,33 @@ public sealed class HybridBypassEngineProxy : IBypassEngineService
     public Task<BypassRuntimeStats?> RefreshFromServiceAsync(CancellationToken cancellationToken = default) =>
         RefreshFromServiceAsync(includeEvents: false, cancellationToken);
 
+    /// <summary>
+    /// Updates cached bypass runtime stats from an already-fetched <see cref="ServiceStatusSnapshot"/>
+    /// without opening a redundant Named Pipe IPC connection.
+    /// </summary>
+    public async Task<BypassRuntimeStats?> ApplyServiceSnapshotAsync(
+        ServiceStatusSnapshot? snapshot,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsDelegatingToService || snapshot is null)
+        {
+            return null;
+        }
+
+        var baseline = Volatile.Read(ref _cachedServiceStats) ?? _local.GetStats();
+        var resolved = BuildFallbackStatsFromSnapshot(snapshot, baseline);
+        var previous = Interlocked.Exchange(ref _cachedServiceStats, resolved);
+        await EnsureUserProxySynchronizedAsync(cancellationToken).ConfigureAwait(false);
+
+        var merged = GetStats();
+        if (!Equals(previous, resolved))
+        {
+            StateChanged?.Invoke(this, merged);
+        }
+
+        return merged;
+    }
+
     public async Task<BypassRuntimeStats?> RefreshFromServiceAsync(
         bool includeEvents,
         CancellationToken cancellationToken = default)

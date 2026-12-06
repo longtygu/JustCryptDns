@@ -57,6 +57,7 @@ public sealed class TrayIconService : ITrayIconService
     private readonly ISettingsService? _settings;
     private readonly IFirewallBlocklistCoordinator? _firewall;
     private readonly IDnsCacheService? _cache;
+    private readonly IOperationModeService? _operationMode;
     private readonly INavigationService _navigation;
     private readonly ILogger<TrayIconService> _logger;
     private readonly uint _taskbarCreatedMsg;
@@ -79,7 +80,8 @@ public sealed class TrayIconService : ITrayIconService
         IWindowsProxyManager? windowsProxy = null,
         ISettingsService? settings = null,
         IFirewallBlocklistCoordinator? firewall = null,
-        IDnsCacheService? cache = null)
+        IDnsCacheService? cache = null,
+        IOperationModeService? operationMode = null)
     {
         _serviceClient = serviceClient;
         _navigation = navigation;
@@ -92,6 +94,7 @@ public sealed class TrayIconService : ITrayIconService
         _settings = settings;
         _firewall = firewall;
         _cache = cache;
+        _operationMode = operationMode;
         _taskbarCreatedMsg = RegisterWindowMessageW("TaskbarCreated");
     }
 
@@ -267,7 +270,8 @@ public sealed class TrayIconService : ITrayIconService
             _firewall,
             _cache,
             () => OpenRequested?.Invoke(this, EventArgs.Empty),
-            () => ExitRequested?.Invoke(this, EventArgs.Empty));
+            () => ExitRequested?.Invoke(this, EventArgs.Empty),
+            _operationMode);
 
         if (_controlCenter.IsVisible)
         {

@@ -11,10 +11,14 @@
     <TieredPGO>true</TieredPGO>
     <!-- CA1822: bindable ViewModel properties must stay instance members. -->
     <NoWarn>$(NoWarn);CA1822</NoWarn>
-    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
     <!-- Workstation, non-concurrent GC: lower idle working set for a long-running desktop utility. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />

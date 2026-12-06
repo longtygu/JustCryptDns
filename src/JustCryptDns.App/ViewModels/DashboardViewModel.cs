@@ -51,6 +51,7 @@ public sealed partial class DashboardViewModel : PageViewModel
     private DispatcherTimer? _servicePollTimer;
     private bool _isServicePollInFlight;
     private bool _isShellSuspended;
+    private long _lastObservedServiceQuerySeq;
     private string _activeResolverId = string.Empty;
     private long _lastBypassUiTick;
     private BypassRuntimeStats? _pendingBypassStats;
@@ -1201,14 +1202,23 @@ public sealed partial class DashboardViewModel : PageViewModel
 
             if (_bypassEngine is HybridBypassEngineProxy hybridBypass)
             {
-                await hybridBypass.RefreshFromServiceAsync(token).ConfigureAwait(false);
+                // Reuse the piggybacked ServiceStatusSnapshot from GetEngineDetailedStats instead of a 2nd IPC round-trip.
+                if (_serviceClient.LastStatus is { } piggybackedStatus)
+                {
+                    await hybridBypass.ApplyServiceSnapshotAsync(piggybackedStatus, token).ConfigureAwait(false);
+                }
+                else
+                {
+                    await hybridBypass.RefreshFromServiceAsync(token).ConfigureAwait(false);
+                }
             }
 
+            var cursor = Volatile.Read(ref _lastObservedServiceQuerySeq);
             List<LiveQueryMonitorEntry>? entries = null;
             if (!IsQueryLogPaused && !IsTelemetryPaused)
             {
                 var queriesRes = await _serviceClient
-                    .SendAsync(new IpcRequest(IpcRequestKind.GetLiveQueriesSnapshot, StringValue: "after=0&limit=60"), token)
+                    .SendAsync(new IpcRequest(IpcRequestKind.GetLiveQueriesSnapshot, StringValue: $"after={cursor}&limit={MaxDashboardQueries}"), token)
                     .ConfigureAwait(false);
                 if (queriesRes is { Success: true, Message: not null })
                 {
@@ -1224,14 +1234,32 @@ public sealed partial class DashboardViewModel : PageViewModel
                     ApplyBypassStats(_bypassEngine.GetStats());
                 }
 
-                if (entries is not null)
+                if (entries is { Count: > 0 })
                 {
-                    RecentQueries.Clear();
-                    foreach (var entry in entries.Take(MaxDashboardQueries))
+                    var newestSeq = entries[0].SequenceId;
+                    if (cursor == 0 || newestSeq < cursor || RecentQueries.Count == 0)
                     {
-                        RecentQueries.Add(entry);
+                        RecentQueries.Clear();
+                        foreach (var entry in entries.Take(MaxDashboardQueries))
+                        {
+                            RecentQueries.Add(entry);
+                        }
+                    }
+                    else
+                    {
+                        var takeCount = Math.Min(entries.Count, MaxDashboardQueries);
+                        for (var i = takeCount - 1; i >= 0; i--)
+                        {
+                            RecentQueries.Insert(0, entries[i]);
+                        }
+
+                        while (RecentQueries.Count > MaxDashboardQueries)
+                        {
+                            RecentQueries.RemoveAt(RecentQueries.Count - 1);
+                        }
                     }
 
+                    Volatile.Write(ref _lastObservedServiceQuerySeq, newestSeq);
                     OnPropertyChanged(nameof(HasRecentQueries));
                 }
             }

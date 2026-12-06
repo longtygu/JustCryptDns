@@ -3426,6 +3426,24 @@
   <data name="TrayPopup_Quit" xml:space="preserve">
     <value>Thoát ứng dụng</value>
   </data>
+  <data name="TrayPopup_OperationMode" xml:space="preserve">
+    <value>Chế độ vận hành</value>
+  </data>
+  <data name="TrayPopup_Mode_HighSpeed" xml:space="preserve">
+    <value>Tốc độ</value>
+  </data>
+  <data name="TrayPopup_Mode_Gaming" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="TrayPopup_Mode_Balanced" xml:space="preserve">
+    <value>Cân bằng</value>
+  </data>
+  <data name="TrayPopup_Mode_Auto" xml:space="preserve">
+    <value>Tự động</value>
+  </data>
+  <data name="TrayPopup_Mode_Security" xml:space="preserve">
+    <value>Bảo mật</value>
+  </data>
   <data name="TrafficWarn_DeferredToVpn" xml:space="preserve">
     <value>Phát hiện kết nối VPN ({0}) — tự động nhường quyền cấu hình DNS adapter để không xung đột định tuyến VPN.</value>
   </data>

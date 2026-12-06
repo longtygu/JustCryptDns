@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
@@ -713,32 +714,30 @@ public sealed class LocalDnsProxy : IAsyncDisposable
                 continue;
             }
 
-            var queryCopy = buffer.AsSpan(0, received.ReceivedBytes).ToArray();
+            var receivedLen = received.ReceivedBytes;
+            var rentedQuery = ArrayPool<byte>.Shared.Rent(receivedLen);
+            buffer.AsSpan(0, receivedLen).CopyTo(rentedQuery);
             var clientEndpoint = received.RemoteEndPoint;
-            _ = HandleUdpClientAsync(udp, queryCopy, clientEndpoint, ct);
+            _ = HandleUdpClientAsync(udp, rentedQuery, receivedLen, clientEndpoint, ct);
         }
     }
 
-    private async Task HandleUdpClientAsync(Socket udp, byte[] query, EndPoint clientEndpoint, CancellationToken ct)
+    private async Task HandleUdpClientAsync(Socket udp, byte[] rentedQuery, int queryLength, EndPoint clientEndpoint, CancellationToken ct)
     {
+        var acquired = false;
         try
         {
             if (!await _concurrency.WaitAsync(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false))
             {
                 return;
             }
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
-        {
-            return;
-        }
 
-        try
-        {
-            var response = await _queryHandler(query, ct).ConfigureAwait(false);
+            acquired = true;
+            var queryMem = rentedQuery.AsMemory(0, queryLength);
+            var response = await _queryHandler(queryMem, ct).ConfigureAwait(false);
             if (response.Length < DnsPacket.HeaderSize)
             {
-                response = DnsPacket.CreateErrorResponse(query, DnsResponseCode.ServFail);
+                response = DnsPacket.CreateErrorResponse(queryMem.Span, DnsResponseCode.ServFail);
             }
 
             if (response.Length >= DnsPacket.HeaderSize)
@@ -748,11 +747,15 @@ public sealed class LocalDnsProxy : IAsyncDisposable
         }
         catch (Exception ex) when (ex is SocketException or ObjectDisposedException or OperationCanceledException)
         {
-            // Ignore send failure to disconnected client.
+            // Ignore send failure to disconnected client or proxy shutdown.
         }
         finally
         {
-            ReleaseSafe(_concurrency);
+            ArrayPool<byte>.Shared.Return(rentedQuery);
+            if (acquired)
+            {
+                ReleaseSafe(_concurrency);
+            }
         }
     }
 

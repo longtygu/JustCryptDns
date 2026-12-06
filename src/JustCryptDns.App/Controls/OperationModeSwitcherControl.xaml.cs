@@ -285,11 +285,6 @@ public partial class OperationModeSwitcherControl : UserControl
             : 0.08 + (0.24 * wave);
         ActiveTopLed.Opacity = 0.40 + (0.60 * wave);
 
-        if (_thumbGlow is not null && !MinimizeVisualEffects)
-        {
-            _thumbGlow.Opacity = 0.20 + (0.55 * wave);
-        }
-
         var activeDot = SelectedMode switch
         {
             AppOperationMode.HighSpeed => DotHighSpeed,

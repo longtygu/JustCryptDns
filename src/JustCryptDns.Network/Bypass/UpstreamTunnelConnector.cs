@@ -20,8 +20,21 @@ public sealed class UpstreamTunnelConnector
     private const int MaxDnsCacheEntries = 512;
     private static readonly TimeSpan DnsCacheTtl = TimeSpan.FromSeconds(60);
 
+    private readonly record struct DnsCacheKey(string Host, bool AllowIpv6);
+
+    private sealed class DnsCacheKeyComparer : IEqualityComparer<DnsCacheKey>
+    {
+        public static readonly DnsCacheKeyComparer Instance = new();
+
+        public bool Equals(DnsCacheKey x, DnsCacheKey y) =>
+            x.AllowIpv6 == y.AllowIpv6 && string.Equals(x.Host, y.Host, StringComparison.OrdinalIgnoreCase);
+
+        public int GetHashCode(DnsCacheKey obj) =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Host), obj.AllowIpv6);
+    }
+
     private readonly IDnsEngine? _dnsEngine;
-    private readonly ConcurrentDictionary<string, (IReadOnlyList<IPAddress> Ips, DateTimeOffset ExpiresAt)> _dnsCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<DnsCacheKey, (IReadOnlyList<IPAddress> Ips, DateTimeOffset ExpiresAt)> _dnsCache = new(DnsCacheKeyComparer.Instance);
 
     public UpstreamTunnelConnector(IDnsEngine? dnsEngine = null)
     {
@@ -207,7 +220,7 @@ public sealed class UpstreamTunnelConnector
             return [literal];
         }
 
-        var cacheKey = $"{cleanHost}|v6={allowIpv6}";
+        var cacheKey = new DnsCacheKey(cleanHost, allowIpv6);
         if (_dnsCache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
         {
             return cached.Ips;
@@ -247,7 +260,7 @@ public sealed class UpstreamTunnelConnector
         }
     }
 
-    private void StoreDnsCache(string cacheKey, IReadOnlyList<IPAddress> ips)
+    private void StoreDnsCache(DnsCacheKey cacheKey, IReadOnlyList<IPAddress> ips)
     {
         if (_dnsCache.Count >= MaxDnsCacheEntries)
         {
@@ -430,6 +443,45 @@ public sealed class UpstreamTunnelConnector
         }
     }
 
+    internal static async Task<(byte[] HeaderBytes, byte[] TrailingBytes)> ReadHttpHeadersWithTrailingAsync(
+        NetworkStream stream,
+        int maxBytes,
+        CancellationToken ct)
+    {
+        var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
+        try
+        {
+            var total = 0;
+            while (total < maxBytes)
+            {
+                var read = await stream.ReadAsync(rented.AsMemory(total, maxBytes - total), ct).ConfigureAwait(false);
+                if (read <= 0)
+                {
+                    return ([], []);
+                }
+
+                total += read;
+                var endIdx = rented.AsSpan(0, total).IndexOf("\r\n\r\n"u8);
+                if (endIdx >= 0)
+                {
+                    var headerLen = endIdx + 4;
+                    var headerBytes = rented.AsSpan(0, headerLen).ToArray();
+                    var trailingLen = total - headerLen;
+                    var trailingBytes = trailingLen > 0
+                        ? rented.AsSpan(headerLen, trailingLen).ToArray()
+                        : [];
+                    return (headerBytes, trailingBytes);
+                }
+            }
+
+            throw new IOException("HTTP proxy header block exceeded maximum buffer size.");
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
     internal static async Task<byte[]> ReadHttpHeadersExactAsync(
         Socket socket,
         NetworkStream stream,
@@ -439,6 +491,7 @@ public sealed class UpstreamTunnelConnector
         var peekBuf = ArrayPool<byte>.Shared.Rent(maxBytes);
         try
         {
+            var prevPeeked = 0;
             while (true)
             {
                 var peeked = await socket.ReceiveAsync(peekBuf.AsMemory(0, maxBytes), SocketFlags.Peek, ct).ConfigureAwait(false);
@@ -461,7 +514,12 @@ public sealed class UpstreamTunnelConnector
                     throw new IOException("HTTP proxy header block exceeded maximum buffer size.");
                 }
 
-                await Task.Delay(5, ct).ConfigureAwait(false);
+                if (peeked == prevPeeked)
+                {
+                    await Task.Delay(2, ct).ConfigureAwait(false);
+                }
+
+                prevPeeked = peeked;
             }
         }
         finally

@@ -8,14 +8,27 @@ namespace JustCryptDns.DNS.Cache;
 
 public sealed class DnsCacheService : IDnsCacheService
 {
+    private readonly record struct DnsCacheKey(string Domain, ushort RecordType);
+
+    private sealed class DnsCacheKeyComparer : IEqualityComparer<DnsCacheKey>
+    {
+        public static readonly DnsCacheKeyComparer Instance = new();
+
+        public bool Equals(DnsCacheKey x, DnsCacheKey y) =>
+            x.RecordType == y.RecordType && string.Equals(x.Domain, y.Domain, StringComparison.OrdinalIgnoreCase);
+
+        public int GetHashCode(DnsCacheKey obj) =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Domain), obj.RecordType);
+    }
+
     private sealed class CacheEntry(
-        string key,
+        DnsCacheKey key,
         byte[] wireBytes,
         DateTimeOffset storedAt,
         DateTimeOffset expiresAt,
         bool isNegative)
     {
-        public string Key { get; } = key;
+        public DnsCacheKey Key { get; } = key;
         public byte[] WireBytes { get; } = wireBytes;
         public DateTimeOffset StoredAt { get; } = storedAt;
         public DateTimeOffset ExpiresAt { get; } = expiresAt;
@@ -25,7 +38,7 @@ public sealed class DnsCacheService : IDnsCacheService
     }
 
     private sealed record StaleEntry(
-        string Key,
+        DnsCacheKey Key,
         byte[] WireBytes,
         DateTimeOffset StaleUntil);
 
@@ -34,8 +47,8 @@ public sealed class DnsCacheService : IDnsCacheService
 
     private readonly ISettingsService _settings;
     private readonly Func<DateTimeOffset> _clock;
-    private readonly ConcurrentDictionary<string, CacheEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, StaleEntry> _staleEntries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<DnsCacheKey, CacheEntry> _entries = new(DnsCacheKeyComparer.Instance);
+    private readonly ConcurrentDictionary<DnsCacheKey, StaleEntry> _staleEntries = new(DnsCacheKeyComparer.Instance);
     private readonly object _evictLock = new();
     private DateTimeOffset _lastEvictUtc = DateTimeOffset.MinValue;
     private long _lastStatsBroadcastTick;
@@ -115,7 +128,38 @@ public sealed class DnsCacheService : IDnsCacheService
             return false;
         }
 
-        var key = BuildCacheKey(query.PrimaryQuestionName, query.PrimaryQuestionType);
+        return TryGetResponseCore(query.Header.Id, query.PrimaryQuestionName, (ushort)query.PrimaryQuestionType, out responseBytes, out shouldPrefetch);
+    }
+
+    public bool TryGetResponse(
+        ReadOnlySpan<byte> queryWire,
+        ushort transactionId,
+        string questionName,
+        ushort recordType,
+        out byte[] responseBytes,
+        out bool shouldPrefetch)
+    {
+        responseBytes = [];
+        shouldPrefetch = false;
+        if (!IsEnabled || string.IsNullOrWhiteSpace(questionName))
+        {
+            return false;
+        }
+
+        return TryGetResponseCore(transactionId, questionName, recordType, out responseBytes, out shouldPrefetch);
+    }
+
+    private bool TryGetResponseCore(
+        ushort transactionId,
+        string questionName,
+        ushort recordType,
+        out byte[] responseBytes,
+        out bool shouldPrefetch)
+    {
+        responseBytes = [];
+        shouldPrefetch = false;
+
+        var key = BuildCacheKey(questionName, recordType);
         var now = _clock();
 
         if (_entries.TryGetValue(key, out var entry))
@@ -123,7 +167,7 @@ public sealed class DnsCacheService : IDnsCacheService
             if (now < entry.ExpiresAt && entry.WireBytes.Length >= DnsPacket.HeaderSize)
             {
                 var clone = (byte[])entry.WireBytes.Clone();
-                DnsPacket.WriteTransactionId(clone, query.Header.Id);
+                DnsPacket.WriteTransactionId(clone, transactionId);
                 if (!entry.IsNegative)
                 {
                     var remainingSeconds = (uint)Math.Max(1, Math.Floor((entry.ExpiresAt - now).TotalSeconds));
@@ -154,7 +198,7 @@ public sealed class DnsCacheService : IDnsCacheService
                 return true;
             }
 
-            if (_entries.TryRemove(new KeyValuePair<string, CacheEntry>(key, entry)))
+            if (_entries.TryRemove(new KeyValuePair<DnsCacheKey, CacheEntry>(key, entry)))
             {
                 DecrementCounter(entry.IsNegative);
                 Interlocked.Increment(ref _expiredEvictions);
@@ -182,7 +226,7 @@ public sealed class DnsCacheService : IDnsCacheService
             return false;
         }
 
-        var key = BuildCacheKey(query.PrimaryQuestionName, query.PrimaryQuestionType);
+        var key = BuildCacheKey(query.PrimaryQuestionName, (ushort)query.PrimaryQuestionType);
         var now = _clock();
 
         if (_staleEntries.TryGetValue(key, out var stale))
@@ -266,7 +310,7 @@ public sealed class DnsCacheService : IDnsCacheService
 
         EnforceCapacity(now, cacheCfg.MaxEntries);
 
-        var key = BuildCacheKey(response.PrimaryQuestionName, response.PrimaryQuestionType);
+        var key = BuildCacheKey(response.PrimaryQuestionName, (ushort)response.PrimaryQuestionType);
         var entry = new CacheEntry(key, responseWire.ToArray(), now, now.Add(ttl), isNegative);
         _entries.AddOrUpdate(
             key,
@@ -352,8 +396,8 @@ public sealed class DnsCacheService : IDnsCacheService
         }
     }
 
-    private static string BuildCacheKey(string domain, DnsRecordType type) =>
-        $"{RoutingMatcher.NormalizeDomain(domain)}|{(ushort)type}";
+    private static DnsCacheKey BuildCacheKey(string domain, ushort recordType) =>
+        new(RoutingMatcher.NormalizeDomain(domain), recordType);
 
     private void MoveToStaleIfEligible(CacheEntry entry, DateTimeOffset now)
     {
@@ -383,7 +427,7 @@ public sealed class DnsCacheService : IDnsCacheService
         var evicted = 0;
         foreach (var (key, entry) in _entries)
         {
-            if (now >= entry.ExpiresAt && _entries.TryRemove(new KeyValuePair<string, CacheEntry>(key, entry)))
+            if (now >= entry.ExpiresAt && _entries.TryRemove(new KeyValuePair<DnsCacheKey, CacheEntry>(key, entry)))
             {
                 DecrementCounter(entry.IsNegative);
                 evicted++;
@@ -396,7 +440,7 @@ public sealed class DnsCacheService : IDnsCacheService
         {
             if (now >= stale.StaleUntil)
             {
-                _staleEntries.TryRemove(new KeyValuePair<string, StaleEntry>(key, stale));
+                _staleEntries.TryRemove(new KeyValuePair<DnsCacheKey, StaleEntry>(key, stale));
             }
         }
 
@@ -417,15 +461,25 @@ public sealed class DnsCacheService : IDnsCacheService
             total = Interlocked.Read(ref _positiveEntries) + Interlocked.Read(ref _negativeEntries);
             if (total >= maxEntries)
             {
-                var toRemoveCount = (int)Math.Max(1, total - maxEntries + 1);
-                var toRemove = _entries.Values
-                    .OrderBy(e => e.ExpiresAt)
-                    .Take(toRemoveCount)
-                    .ToList();
-
-                foreach (var victim in toRemove)
+                // Bounded batch eviction using a max-heap of size K (O(N log K)) instead of full O(N log N) sorting.
+                var batchSize = (int)Math.Min(maxEntries, Math.Max(64, total - maxEntries + 64));
+                var victims = new PriorityQueue<CacheEntry, long>(batchSize + 1);
+                foreach (var entry in _entries.Values)
                 {
-                    if (_entries.TryRemove(new KeyValuePair<string, CacheEntry>(victim.Key, victim)))
+                    var negTicks = -entry.ExpiresAt.UtcTicks;
+                    if (victims.Count < batchSize)
+                    {
+                        victims.Enqueue(entry, negTicks);
+                    }
+                    else if (victims.TryPeek(out _, out var worstNegTicks) && negTicks > worstNegTicks)
+                    {
+                        victims.DequeueEnqueue(entry, negTicks);
+                    }
+                }
+
+                while (victims.TryDequeue(out var victim, out _))
+                {
+                    if (_entries.TryRemove(new KeyValuePair<DnsCacheKey, CacheEntry>(victim.Key, victim)))
                     {
                         DecrementCounter(victim.IsNegative);
                     }
@@ -434,12 +488,24 @@ public sealed class DnsCacheService : IDnsCacheService
 
             if (_staleEntries.Count > maxEntries)
             {
-                foreach (var oldStale in _staleEntries.Values
-                    .OrderBy(s => s.StaleUntil)
-                    .Take(_staleEntries.Count - maxEntries)
-                    .ToList())
+                var staleRemoveCount = Math.Max(32, _staleEntries.Count - maxEntries);
+                var staleVictims = new PriorityQueue<StaleEntry, long>(staleRemoveCount + 1);
+                foreach (var stale in _staleEntries.Values)
                 {
-                    _staleEntries.TryRemove(new KeyValuePair<string, StaleEntry>(oldStale.Key, oldStale));
+                    var negTicks = -stale.StaleUntil.UtcTicks;
+                    if (staleVictims.Count < staleRemoveCount)
+                    {
+                        staleVictims.Enqueue(stale, negTicks);
+                    }
+                    else if (staleVictims.TryPeek(out _, out var worstNegTicks) && negTicks > worstNegTicks)
+                    {
+                        staleVictims.DequeueEnqueue(stale, negTicks);
+                    }
+                }
+
+                while (staleVictims.TryDequeue(out var oldStale, out _))
+                {
+                    _staleEntries.TryRemove(new KeyValuePair<DnsCacheKey, StaleEntry>(oldStale.Key, oldStale));
                 }
             }
         }

@@ -9,12 +9,51 @@
         Topmost="True"
         ShowInTaskbar="False"
         SizeToContent="Height"
-        Width="332"
+        Width="356"
         Foreground="{DynamicResource Brush.TextPrimary}"
         FontFamily="{StaticResource Font.UI}"
         FontSize="{DynamicResource Font.Size.Body}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
+    <Window.Resources>
+        <Style x:Key="MiniModeButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+            <Setter Property="Padding" Value="2,6" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="SlotBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SlotBorder" Property="Background" Value="#16FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="SlotBorder" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Border Margin="8" Padding="16"
             Background="{DynamicResource Brush.Popup}"
             BorderBrush="{DynamicResource Brush.ControlBorder}"
@@ -40,7 +79,60 @@
                 </Button>
             </Grid>
 
-            <Border Background="{DynamicResource Brush.Divider}" Height="1" Margin="0,0,0,12" />
+            <Border Background="{DynamicResource Brush.Divider}" Height="1" Margin="0,0,0,10" />
+
+            <!-- Quick 5-Mode Operation Switcher -->
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Text.Caption}" Text="{l:Loc TrayPopup_OperationMode}" VerticalAlignment="Center" />
+                <TextBlock x:Name="ActiveModeBadgeText" Grid.Column="1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <Border x:Name="ModeBarBorder"
+                    Background="{DynamicResource Brush.ControlFill}"
+                    BorderBrush="{DynamicResource Brush.CardBorder}"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Padding="3"
+                    Margin="0,0,0,12">
+                <UniformGrid Rows="1" Columns="5">
+                    <Button x:Name="BtnModeHighSpeed" Style="{StaticResource MiniModeButtonStyle}" Click="OnSelectHighSpeedClick" ToolTip="{l:Loc Mode_HighSpeed_Desc}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="IconModeHighSpeed" Style="{StaticResource Text.Icon}" Text="&#xE945;" FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabelModeHighSpeed" Text="{l:Loc TrayPopup_Mode_HighSpeed}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnModeGaming" Style="{StaticResource MiniModeButtonStyle}" Click="OnSelectGamingClick" ToolTip="{l:Loc Mode_Gaming_Desc}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="IconModeGaming" Style="{StaticResource Text.Icon}" Text="&#xE7FC;" FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabelModeGaming" Text="{l:Loc TrayPopup_Mode_Gaming}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnModeBalanced" Style="{StaticResource MiniModeButtonStyle}" Click="OnSelectBalancedClick" ToolTip="{l:Loc Mode_Balanced_Desc}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="IconModeBalanced" Style="{StaticResource Text.Icon}" Text="&#xE9E9;" FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabelModeBalanced" Text="{l:Loc TrayPopup_Mode_Balanced}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnModeAuto" Style="{StaticResource MiniModeButtonStyle}" Click="OnSelectAutoClick" ToolTip="{l:Loc Mode_Auto_Desc}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="IconModeAuto" Style="{StaticResource Text.Icon}" Text="&#xE946;" FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabelModeAuto" Text="{l:Loc TrayPopup_Mode_Auto}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnModeSecurity" Style="{StaticResource MiniModeButtonStyle}" Click="OnSelectSecurityClick" ToolTip="{l:Loc Mode_Security_Desc}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="IconModeSecurity" Style="{StaticResource Text.Icon}" Text="&#xEA18;" FontSize="13" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabelModeSecurity" Text="{l:Loc TrayPopup_Mode_Security}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </Border>
+
+            <Border Background="{DynamicResource Brush.Divider}" Height="1" Margin="0,0,0,10" />
 
             <!-- Quick Protection Toggles -->
             <Grid Margin="0,0,0,10">
@@ -86,8 +178,8 @@
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="CaptiveButton" Grid.Column="0" Content="{l:Loc TrayPopup_CaptivePause}" Click="OnCaptiveToggleClick" />
-                <Button Grid.Column="2" Content="{l:Loc TrayPopup_FlushCache}" Click="OnFlushCacheClick" />
+                <Button x:Name="CaptiveButton" Grid.Column="0" Padding="8,6" Content="{l:Loc TrayPopup_CaptivePause}" Click="OnCaptiveToggleClick" />
+                <Button Grid.Column="2" Padding="8,6" Content="{l:Loc TrayPopup_FlushCache}" Click="OnFlushCacheClick" />
             </Grid>
 
             <Border Background="{DynamicResource Brush.Divider}" Height="1" Margin="0,0,0,12" />

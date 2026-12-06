@@ -1033,13 +1033,20 @@ public sealed class DnsEngineService : IDnsEngine
 
         // 2. TTL-aware DNS Cache lookup (+ near-expiry background prefetch)
         if (_cacheService is { IsEnabled: true }
-            && _cacheService.TryGetResponse(queryWire.Span, out var cachedBytes, out var shouldPrefetch))
+            && (hasParsed
+                ? _cacheService.TryGetResponse(queryWire.Span, parsed!.Header.Id, qDomain, (ushort)parsed.PrimaryQuestionType, out var cachedBytes, out var shouldPrefetch)
+                : _cacheService.TryGetResponse(queryWire.Span, out cachedBytes, out shouldPrefetch)))
         {
             var recordMonitor = _diagnosticsService is { IsMonitorPaused: false };
-            var (cachedRcode, cachedAnswer) = ProcessResponsePacket(
-                hasParsed ? qDomain : null,
-                cachedBytes,
-                extractMetadata: recordMonitor);
+            string? cachedRcode = "NoError";
+            string? cachedAnswer = null;
+            if (recordMonitor)
+            {
+                (cachedRcode, cachedAnswer) = ProcessResponsePacket(
+                    hasParsed ? qDomain : null,
+                    cachedBytes,
+                    extractMetadata: true);
+            }
 
             if (shouldPrefetch && hasParsed)
             {

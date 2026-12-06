@@ -251,10 +251,20 @@
                             </Ellipse.Style>
                         </Ellipse>
 
+                        <Ellipse x:Name="ShieldSoftGlow" Width="62" Height="62" Opacity="0" IsHitTestVisible="False">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource Brush.Danger}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEngineRunning}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+
                         <Border x:Name="ShieldBadge" Width="56" Height="56" CornerRadius="28" IsHitTestVisible="False">
-                            <Border.Effect>
-                                <DropShadowEffect x:Name="ShieldGlowEffect" ShadowDepth="0" BlurRadius="16" Opacity="0" />
-                            </Border.Effect>
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Background" Value="{DynamicResource Brush.DangerSubtle}" />
@@ -318,15 +328,24 @@
                                 </Style>
                             </Border.Style>
                         </Border>
+                        <Border x:Name="EngineButtonSoftGlow" Margin="-5" CornerRadius="11" Opacity="0" IsHitTestVisible="False">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource Brush.Danger}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEngineRunning}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Brush.Success}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
                         <Button x:Name="ToggleEngineButton" Style="{StaticResource Button.EngineStatusAction}" Padding="20,10"
                                 Command="{Binding ToggleEngineCommand}"
                                 controls:ChartHoverInfoBehavior.Title="{l:Loc Dash_Explain_ToggleDns_Title}"
                                 controls:ChartHoverInfoBehavior.Description="{l:Loc Dash_Explain_ToggleDns_Desc}"
                                 controls:ChartHoverInfoBehavior.MetricsMeaning="{l:Loc Dash_Explain_ToggleDns_Metrics}"
                                 controls:ChartHoverInfoBehavior.DelaySeconds="1.5">
-                            <Button.Effect>
-                                <DropShadowEffect x:Name="EngineButtonGlow" ShadowDepth="0" BlurRadius="14" Opacity="0" />
-                            </Button.Effect>
                             <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
                                 <TextBlock FontSize="13" Margin="0,0,8,0">
                                     <TextBlock.Style>

@@ -3426,6 +3426,24 @@
   <data name="TrayPopup_Quit" xml:space="preserve">
     <value>Exit App</value>
   </data>
+  <data name="TrayPopup_OperationMode" xml:space="preserve">
+    <value>Operation Mode</value>
+  </data>
+  <data name="TrayPopup_Mode_HighSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="TrayPopup_Mode_Gaming" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="TrayPopup_Mode_Balanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="TrayPopup_Mode_Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="TrayPopup_Mode_Security" xml:space="preserve">
+    <value>Secure</value>
+  </data>
   <data name="TrafficWarn_DeferredToVpn" xml:space="preserve">
     <value>Active VPN tunnel detected ({0}) — adapter DNS configuration was deferred so VPN routing stays intact.</value>
   </data>
