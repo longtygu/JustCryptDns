@@ -132,7 +132,8 @@ public sealed class BypassEngineService : IBypassEngineService
                     _matcher,
                     _connector,
                     RecordConnectionEvent,
-                    _logger),
+                    _logger,
+                    blockForbiddenDestinationIps: true),
                 server => server.Start()).ConfigureAwait(false);
 
             if (proxy is null)

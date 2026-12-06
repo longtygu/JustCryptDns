@@ -294,11 +294,18 @@ public sealed class NamedPipeIpcServer : IAsyncDisposable
             }
 
             var isAdminOrSystem = false;
+            var isLowIntegrity = false;
             try
             {
                 stream.RunAsClient(() =>
                 {
                     using var identity = WindowsIdentity.GetCurrent();
+                    if (IsBelowMediumIntegrity(identity.Token))
+                    {
+                        isLowIntegrity = true;
+                        return;
+                    }
+
                     if (identity.IsSystem)
                     {
                         isAdminOrSystem = true;
@@ -312,6 +319,11 @@ public sealed class NamedPipeIpcServer : IAsyncDisposable
             catch
             {
                 // Fall back to binary path verification below.
+            }
+
+            if (isLowIntegrity)
+            {
+                return false;
             }
 
             if (isAdminOrSystem)
@@ -377,6 +389,81 @@ public sealed class NamedPipeIpcServer : IAsyncDisposable
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint dwFlags, [Out] char[] lpExeName, ref uint lpdwSize);
+
+    private static bool IsBelowMediumIntegrity(IntPtr tokenHandle)
+    {
+        const int TokenIntegrityLevel = 25;
+        const int SecurityMandatoryMediumRid = 0x00002000;
+
+        if (tokenHandle == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        _ = GetTokenInformation(tokenHandle, TokenIntegrityLevel, IntPtr.Zero, 0, out var lengthNeeded);
+        if (lengthNeeded == 0 || lengthNeeded > 1024)
+        {
+            return false;
+        }
+
+        var buffer = Marshal.AllocHGlobal((int)lengthNeeded);
+        try
+        {
+            if (!GetTokenInformation(tokenHandle, TokenIntegrityLevel, buffer, lengthNeeded, out _))
+            {
+                return false;
+            }
+
+            var sidPtr = Marshal.ReadIntPtr(buffer);
+            if (sidPtr == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            var countPtr = GetSidSubAuthorityCount(sidPtr);
+            if (countPtr == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            var subAuthCount = Marshal.ReadByte(countPtr);
+            if (subAuthCount == 0)
+            {
+                return false;
+            }
+
+            var ridPtr = GetSidSubAuthority(sidPtr, (uint)(subAuthCount - 1));
+            if (ridPtr == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            var integrityRid = Marshal.ReadInt32(ridPtr);
+            return integrityRid < SecurityMandatoryMediumRid;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetTokenInformation(
+        IntPtr TokenHandle,
+        int TokenInformationClass,
+        IntPtr TokenInformation,
+        uint TokenInformationLength,
+        out uint ReturnLength);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr GetSidSubAuthorityCount(IntPtr pSid);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern IntPtr GetSidSubAuthority(IntPtr pSid, uint nSubAuthority);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

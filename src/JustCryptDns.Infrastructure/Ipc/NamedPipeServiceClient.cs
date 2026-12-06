@@ -170,12 +170,17 @@ public sealed class NamedPipeServiceClient : IServiceClient
 
     private bool IsTrustedPipeServer(NamedPipeClientStream pipe)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
         try
         {
             var handle = pipe.SafePipeHandle.DangerousGetHandle();
             if (!GetNamedPipeServerProcessId(handle, out var serverPid) || serverPid == 0)
             {
-                return true;
+                return false;
             }
 
             if (serverPid == (uint)Environment.ProcessId || serverPid == Volatile.Read(ref _lastTrustedServerPid))
@@ -196,11 +201,7 @@ public sealed class NamedPipeServiceClient : IServiceClient
                 return false;
             }
 
-            var fileName = Path.GetFileName(serverExePath);
-            var trusted = string.Equals(fileName, "JustCryptDns.Service.exe", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "JustCryptDns.exe", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "testhost.exe", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
+            var trusted = IsTrustedServerImagePath(serverExePath, AppContext.BaseDirectory, Environment.ProcessPath);
             if (trusted)
             {
                 Volatile.Write(ref _lastTrustedServerPid, serverPid);
@@ -210,8 +211,44 @@ public sealed class NamedPipeServiceClient : IServiceClient
         }
         catch
         {
+            return false;
+        }
+    }
+
+    public static bool IsTrustedServerImagePath(string? serverExePath, string appBaseDirectory, string? currentProcessPath)
+    {
+        if (string.IsNullOrWhiteSpace(serverExePath))
+        {
+            return false;
+        }
+
+        var fileName = Path.GetFileName(serverExePath);
+        var currentFile = string.IsNullOrWhiteSpace(currentProcessPath) ? string.Empty : Path.GetFileName(currentProcessPath);
+        var runningInTestHost = string.Equals(currentFile, "testhost.exe", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(currentFile, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
+
+        if (runningInTestHost
+            && (string.Equals(fileName, "testhost.exe", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(fileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase)))
+        {
             return true;
         }
+
+        if (!string.Equals(fileName, "JustCryptDns.Service.exe", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(fileName, "JustCryptDns.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var serverDir = Path.GetDirectoryName(serverExePath);
+        if (string.IsNullOrWhiteSpace(serverDir) || string.IsNullOrWhiteSpace(appBaseDirectory))
+        {
+            return false;
+        }
+
+        var normServerDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(serverDir));
+        var normBaseDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appBaseDirectory));
+        return string.Equals(normServerDir, normBaseDir, StringComparison.OrdinalIgnoreCase);
     }
 
     private void UpdateState(ServiceConnectionState state, ServiceStatusSnapshot? status)

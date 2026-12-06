@@ -8,6 +8,7 @@ using System.Text.Json;
 using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Models;
+using JustCryptDns.Core.Security;
 using JustCryptDns.DNS.Proxy;
 using JustCryptDns.DNS.Resolver;
 using Microsoft.Extensions.Logging;
@@ -218,14 +219,37 @@ public sealed class DnsCryptProxyManager : IDnsCryptProxyManager
                 return (false, null, "Could not locate win64 ZIP asset in latest dnscrypt-proxy release.");
             }
 
+            if (ownsClient && !PathSafetyGuard.IsTrustedGitHubDownloadUrl(zipUrl))
+            {
+                return (false, null, "Refusing to download dnscrypt-proxy from an untrusted or non-HTTPS URL.");
+            }
+
+            if (PathSafetyGuard.HasReparsePoint(SubDirectory) || PathSafetyGuard.HasReparsePoint(ExecutablePath, SubDirectory))
+            {
+                return (false, null, "Refusing to install dnscrypt-proxy through a file-system reparse point.");
+            }
+
             Directory.CreateDirectory(SubDirectory);
+            const long maxArchiveBytes = 50L * 1024 * 1024;
             var tempZip = Path.Combine(SubDirectory, $"dnscrypt-proxy-{Guid.NewGuid():N}.zip");
             try
             {
                 await using (var downloadStream = await client.GetStreamAsync(new Uri(zipUrl), cancellationToken).ConfigureAwait(false))
                 await using (var fileStream = File.Create(tempZip))
                 {
-                    await downloadStream.CopyToAsync(fileStream, cancellationToken).ConfigureAwait(false);
+                    var buf = new byte[65536];
+                    long written = 0;
+                    int read;
+                    while ((read = await downloadStream.ReadAsync(buf, cancellationToken).ConfigureAwait(false)) > 0)
+                    {
+                        written += read;
+                        if (written > maxArchiveBytes)
+                        {
+                            throw new InvalidDataException($"dnscrypt-proxy archive exceeded maximum allowed size ({maxArchiveBytes} bytes).");
+                        }
+
+                        await fileStream.WriteAsync(buf.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    }
                 }
 
                 await StopCoreAsync().ConfigureAwait(false);

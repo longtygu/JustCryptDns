@@ -48,6 +48,7 @@ public sealed class UdpTcpDnsUpstream : IDnsUpstreamClient
         var outboundId = DnsPacket.GenerateTransactionId();
         var outbound = queryWire.ToArray();
         DnsPacket.WriteTransactionId(outbound, outboundId);
+        _ = DnsPacket.TryParse(outbound, out var queryPacket);
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(timeout);
@@ -55,10 +56,10 @@ public sealed class UdpTcpDnsUpstream : IDnsUpstreamClient
         var sw = Stopwatch.StartNew();
         try
         {
-            var response = await QueryUdpAsync(outbound, outboundId, endpoint, cts.Token).ConfigureAwait(false);
+            var response = await QueryUdpAsync(outbound, outboundId, queryPacket, endpoint, cts.Token).ConfigureAwait(false);
             if (DnsPacket.TryParse(response, out var parsed) && parsed!.Header.IsTruncated)
             {
-                response = await QueryTcpAsync(outbound, outboundId, endpoint, cts.Token).ConfigureAwait(false);
+                response = await QueryTcpAsync(outbound, outboundId, endpoint, cts.Token, queryPacket).ConfigureAwait(false);
             }
 
             sw.Stop();
@@ -75,7 +76,12 @@ public sealed class UdpTcpDnsUpstream : IDnsUpstreamClient
         }
     }
 
-    private static async Task<byte[]> QueryUdpAsync(byte[] outbound, ushort expectedId, IPEndPoint endpoint, CancellationToken ct)
+    private static async Task<byte[]> QueryUdpAsync(
+        byte[] outbound,
+        ushort expectedId,
+        DnsPacket? expectedQuestion,
+        IPEndPoint endpoint,
+        CancellationToken ct)
     {
         using var socket = new Socket(endpoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
         await socket.ConnectAsync(endpoint, ct).ConfigureAwait(false);
@@ -90,17 +96,31 @@ public sealed class UdpTcpDnsUpstream : IDnsUpstreamClient
                 continue;
             }
 
-            var rxId = BinaryPrimitives.ReadUInt16BigEndian(buffer.AsSpan(0, 2));
-            var flags = BinaryPrimitives.ReadUInt16BigEndian(buffer.AsSpan(2, 2));
-            if (rxId == expectedId && (flags & 0x8000) != 0)
+            var rxSpan = buffer.AsSpan(0, received);
+            var rxId = BinaryPrimitives.ReadUInt16BigEndian(rxSpan[0..2]);
+            var flags = BinaryPrimitives.ReadUInt16BigEndian(rxSpan[2..4]);
+            if (rxId != expectedId || (flags & 0x8000) == 0)
             {
-                return buffer.AsSpan(0, received).ToArray();
+                continue;
             }
+
+            if (!MatchesExpectedQuestion(rxSpan, expectedQuestion))
+            {
+                continue;
+            }
+
+            return rxSpan.ToArray();
         }
     }
 
-    public static async Task<byte[]> QueryTcpAsync(byte[] outbound, ushort expectedId, IPEndPoint endpoint, CancellationToken ct)
+    public static async Task<byte[]> QueryTcpAsync(
+        byte[] outbound,
+        ushort expectedId,
+        IPEndPoint endpoint,
+        CancellationToken ct,
+        DnsPacket? expectedQuestion = null)
     {
+        expectedQuestion ??= DnsPacket.TryParse(outbound, out var parsedQuery) ? parsedQuery : null;
         using var client = new TcpClient(endpoint.AddressFamily);
         await client.ConnectAsync(endpoint.Address, endpoint.Port, ct).ConfigureAwait(false);
         var stream = client.GetStream();
@@ -127,6 +147,33 @@ public sealed class UdpTcpDnsUpstream : IDnsUpstreamClient
             throw new InvalidDataException("TCP DNS response transaction ID mismatch.");
         }
 
+        if (!MatchesExpectedQuestion(response, expectedQuestion))
+        {
+            throw new InvalidDataException("TCP DNS response question section did not match outbound query.");
+        }
+
         return response;
+    }
+
+    public static bool MatchesExpectedQuestion(ReadOnlySpan<byte> responseBytes, DnsPacket? expectedQuestion)
+    {
+        if (expectedQuestion is null || expectedQuestion.Header.QuestionCount == 0 || string.IsNullOrEmpty(expectedQuestion.PrimaryQuestionName))
+        {
+            return true;
+        }
+
+        if (!DnsPacket.TryParse(responseBytes, out var responsePacket) || responsePacket is null)
+        {
+            return false;
+        }
+
+        // RFC 5452 §9.1: Responses carrying a question section must match QNAME and QTYPE (FORMERR/NOTIMP/SERVFAIL with QDCOUNT=0 are allowed only as error RCODEs).
+        if (responsePacket.Header.QuestionCount == 0)
+        {
+            return responsePacket.Header.ResponseCode is DnsResponseCode.FormErr or DnsResponseCode.NotImp or DnsResponseCode.ServFail or DnsResponseCode.Refused;
+        }
+
+        return string.Equals(responsePacket.PrimaryQuestionName, expectedQuestion.PrimaryQuestionName, StringComparison.OrdinalIgnoreCase)
+            && responsePacket.PrimaryQuestionType == expectedQuestion.PrimaryQuestionType;
     }
 }

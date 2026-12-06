@@ -36,7 +36,8 @@ public sealed class UpstreamTunnelConnector
         bool resolveViaLocalDns,
         bool allowIpv6,
         int timeoutMs,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<IPAddress, int, bool>? isForbiddenEndpoint = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
@@ -49,6 +50,12 @@ public sealed class UpstreamTunnelConnector
         Exception? lastException = null;
         foreach (var ip in candidates)
         {
+            if (isForbiddenEndpoint is not null && isForbiddenEndpoint(ip, port))
+            {
+                lastException = new IOException($"Blocked proxy connection to forbidden endpoint {ip}:{port}.");
+                continue;
+            }
+
             var client = new TcpClient(ip.AddressFamily) { NoDelay = true };
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(Math.Clamp(timeoutMs, 1000, 20000));

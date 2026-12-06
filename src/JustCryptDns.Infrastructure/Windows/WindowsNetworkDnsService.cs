@@ -485,6 +485,22 @@ public sealed class WindowsNetworkDnsService : IWindowsDnsManager, IDisposable
 
         try
         {
+            if (JustCryptDns.Core.Security.PathSafetyGuard.HasReparsePoint(_paths.DnsBackupFile, _paths.DataDirectory))
+            {
+                _logger.LogWarning("Rejected DNS backup file because a reparse point was detected at '{Path}'.", _paths.DnsBackupFile);
+                return null;
+            }
+
+            if (OperatingSystem.IsWindows()
+                && !_paths.IsPortableMode
+                && IsUnderSharedProgramData(_paths.DnsBackupFile)
+                && SharedDataAclHelper.IsCurrentProcessElevatedOrSystem()
+                && !SharedDataAclHelper.IsFileOwnedBySystemOrAdmins(_paths.DnsBackupFile))
+            {
+                _logger.LogWarning("Rejected DNS backup file '{Path}' because its NTFS owner is neither SYSTEM nor Administrators.", _paths.DnsBackupFile);
+                return null;
+            }
+
             var json = File.ReadAllText(_paths.DnsBackupFile, Encoding.UTF8);
             var doc = JsonSerializer.Deserialize<AdapterDnsBackupDocument>(json, SettingsJson.Options);
             return doc is not null && doc.VerifyIntegrity() ? doc : null;
@@ -493,6 +509,22 @@ public sealed class WindowsNetworkDnsService : IWindowsDnsManager, IDisposable
         {
             _logger.LogWarning(ex, "Could not read DNS backup file.");
             return null;
+        }
+    }
+
+    private static bool IsUnderSharedProgramData(string filePath)
+    {
+        try
+        {
+            var commonRoot = Path.TrimEndingDirectorySeparator(
+                Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)))
+                + Path.DirectorySeparatorChar;
+            var full = Path.GetFullPath(filePath);
+            return full.StartsWith(commonRoot, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -917,6 +949,12 @@ public sealed class WindowsNetworkDnsService : IWindowsDnsManager, IDisposable
 
     private async Task WriteBackupAsync(AdapterDnsBackupDocument doc, CancellationToken ct)
     {
+        if (JustCryptDns.Core.Security.PathSafetyGuard.HasReparsePoint(_paths.DataDirectory)
+            || JustCryptDns.Core.Security.PathSafetyGuard.HasReparsePoint(_paths.DnsBackupFile, _paths.DataDirectory))
+        {
+            throw new IOException("Refusing to write DNS backup through a file-system reparse point.");
+        }
+
         Directory.CreateDirectory(_paths.DataDirectory);
         var json = JsonSerializer.Serialize(doc, SettingsJson.Options);
         var tempPath = $"{_paths.DnsBackupFile}.{Guid.NewGuid():N}.tmp";

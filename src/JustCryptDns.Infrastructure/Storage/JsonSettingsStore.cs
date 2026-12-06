@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using JustCryptDns.Core.Configuration;
+using JustCryptDns.Core.Security;
 using Microsoft.Extensions.Logging;
 
 namespace JustCryptDns.Infrastructure.Storage;
@@ -64,6 +65,13 @@ public sealed class JsonSettingsStore : ISettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         var directory = Path.GetDirectoryName(_path)!;
+        if (PathSafetyGuard.HasReparsePoint(directory)
+            || PathSafetyGuard.HasReparsePoint(_path, directory)
+            || PathSafetyGuard.HasReparsePoint(_backupPath, directory))
+        {
+            throw new IOException("Refusing to write settings through a file-system reparse point.");
+        }
+
         Directory.CreateDirectory(directory);
 
         var json = JsonSerializer.Serialize(settings, SettingsJson.Options);

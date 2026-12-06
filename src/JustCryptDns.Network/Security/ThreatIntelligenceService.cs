@@ -57,8 +57,12 @@ public sealed class ThreatIntelligenceService : IThreatIntelligenceService, IDis
         }
         else
         {
-            _http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.7.1");
+            _http = new HttpClient
+            {
+                Timeout = TimeSpan.FromSeconds(12),
+                MaxResponseContentBufferSize = 10L * 1024 * 1024,
+            };
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.8.8");
             _ownsHttpClient = true;
         }
 
@@ -314,6 +318,12 @@ public sealed class ThreatIntelligenceService : IThreatIntelligenceService, IDis
         try
         {
             var dir = Path.GetDirectoryName(_cacheFilePath);
+            if (PathSafetyGuard.HasReparsePoint(dir) || PathSafetyGuard.HasReparsePoint(_cacheFilePath, dir))
+            {
+                _logger.LogWarning("Refusing to persist threat intel cache through reparse point '{Path}'.", _cacheFilePath);
+                return;
+            }
+
             if (!string.IsNullOrWhiteSpace(dir))
             {
                 Directory.CreateDirectory(dir);

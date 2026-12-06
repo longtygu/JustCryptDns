@@ -258,7 +258,38 @@ public static class SharedDataAclHelper
         }
     }
 
-    private static bool IsCurrentProcessElevatedOrSystem()
+    public static bool IsFileOwnedBySystemOrAdmins(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        {
+            return false;
+        }
+
+        try
+        {
+            var fileInfo = new FileInfo(filePath);
+            if ((fileInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                return false;
+            }
+
+            var owner = fileInfo.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            if (owner is null)
+            {
+                return false;
+            }
+
+            var systemSid = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+            var adminsSid = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            return owner == systemSid || owner == adminsSid;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or IdentityNotMappedException or PlatformNotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    public static bool IsCurrentProcessElevatedOrSystem()
     {
         try
         {

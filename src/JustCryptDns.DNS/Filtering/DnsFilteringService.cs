@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text;
 using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Models;
+using JustCryptDns.Core.Security;
 using Microsoft.Extensions.Logging;
 
 namespace JustCryptDns.DNS.Filtering;
@@ -129,6 +131,7 @@ public static class HostsFileParser
 public sealed class DnsFilteringService : IDnsFilteringService
 {
     public const int MaxLogEntries = 200;
+    public const long MaxBlocklistBytes = 15L * 1024 * 1024;
 
     private static readonly Dictionary<string, DnsBlocklistSource> BuiltInSeedsById =
         BuiltInBlocklists.All.ToDictionary(b => b.Id, StringComparer.OrdinalIgnoreCase);
@@ -243,11 +246,20 @@ public sealed class DnsFilteringService : IDnsFilteringService
             return (false, 0, "Blocklist not found.");
         }
 
+        if (!PathSafetyGuard.IsSafeHttpsPublicFeedUrl(list.SourceUrl))
+        {
+            return (false, 0, "Refusing to download blocklist from an untrusted, non-HTTPS, or private network URL.");
+        }
+
         var disposeClient = httpClient is null;
-        var client = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = httpClient ?? new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(15),
+            MaxResponseContentBufferSize = MaxBlocklistBytes,
+        };
         try
         {
-            var content = await client.GetStringAsync(list.SourceUrl, cancellationToken).ConfigureAwait(false);
+            var content = await DownloadBoundedStringAsync(client, list.SourceUrl, MaxBlocklistBytes, cancellationToken).ConfigureAwait(false);
             var (valid, domains, error) = HostsFileParser.ParseAndValidate(content);
             if (!valid)
             {
@@ -718,6 +730,44 @@ public sealed class DnsFilteringService : IDnsFilteringService
         return true;
     }
 
+    private static async Task<string> DownloadBoundedStringAsync(
+        HttpClient client,
+        string url,
+        long maxBytes,
+        CancellationToken cancellationToken)
+    {
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is { } contentLength && contentLength > maxBytes)
+        {
+            throw new InvalidDataException($"Blocklist exceeds the maximum allowed size ({maxBytes / (1024 * 1024)} MB).");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var ms = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        long total = 0;
+        while (true)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+            if (read <= 0)
+            {
+                break;
+            }
+
+            total += read;
+            if (total > maxBytes)
+            {
+                throw new InvalidDataException($"Blocklist exceeds the maximum allowed size ({maxBytes / (1024 * 1024)} MB).");
+            }
+
+            ms.Write(buffer, 0, read);
+        }
+
+        using var reader = new StreamReader(new MemoryStream(ms.GetBuffer(), 0, (int)ms.Length, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private void SaveCachedBlocklistToDisk(string listId, HashSet<string> domains)
     {
         if (!TryGetSafeBlocklistFilePath(listId, out var filePath))
@@ -730,7 +780,17 @@ public sealed class DnsFilteringService : IDnsFilteringService
             var dir = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrEmpty(dir))
             {
+                if (PathSafetyGuard.HasReparsePoint(dir) || PathSafetyGuard.HasReparsePoint(filePath, dir))
+                {
+                    _logger.LogWarning("Refusing to write blocklist cache through reparse point at {Path}.", filePath);
+                    return;
+                }
+
                 Directory.CreateDirectory(dir);
+            }
+            else if (PathSafetyGuard.HasReparsePoint(filePath))
+            {
+                return;
             }
 
             File.WriteAllLines(filePath, domains);
@@ -750,6 +810,12 @@ public sealed class DnsFilteringService : IDnsFilteringService
 
         try
         {
+            var dir = Path.GetDirectoryName(file);
+            if (PathSafetyGuard.HasReparsePoint(file, dir))
+            {
+                return;
+            }
+
             if (File.Exists(file))
             {
                 foreach (var line in File.ReadLines(file))

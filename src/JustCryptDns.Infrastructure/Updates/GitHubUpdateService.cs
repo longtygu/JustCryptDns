@@ -11,6 +11,7 @@ using System.Text.Json;
 using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Models;
+using JustCryptDns.Core.Security;
 using JustCryptDns.Core.Services;
 using Microsoft.Extensions.Logging;
 
@@ -23,6 +24,7 @@ namespace JustCryptDns.Infrastructure.Updates;
 public sealed class GitHubUpdateService : IUpdateService, IDisposable
 {
     private const int StreamBufferSize = 65536;
+    private const long MaxPackageBytes = 250L * 1024 * 1024;
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(150);
 
     private readonly IAppPaths _paths;
@@ -31,6 +33,7 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
     private readonly string? _installDirectoryOverride;
+    private readonly bool _allowCustomRepositoryFromSettings;
 
     public GitHubUpdateService(
         IAppPaths paths,
@@ -38,7 +41,8 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         ILogger<GitHubUpdateService> logger,
         HttpClient? httpClient = null,
         string? currentVersionOverride = null,
-        string? installDirectoryOverride = null)
+        string? installDirectoryOverride = null,
+        bool allowCustomRepositoryFromSettings = false)
     {
         _paths = paths;
         _settings = settings;
@@ -46,6 +50,7 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         _ownsHttpClient = httpClient is null;
         _httpClient = httpClient ?? CreateDefaultHttpClient();
         _installDirectoryOverride = installDirectoryOverride;
+        _allowCustomRepositoryFromSettings = allowCustomRepositoryFromSettings;
         CurrentVersion = ResolveCurrentVersion(currentVersionOverride);
     }
 
@@ -61,12 +66,14 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
     {
         var checkedAt = DateTimeOffset.UtcNow;
         var updateSettings = _settings.Current.Updates;
-        var owner = string.IsNullOrWhiteSpace(updateSettings.RepositoryOwner)
-            ? UpdateSettings.DefaultRepositoryOwner
-            : updateSettings.RepositoryOwner.Trim();
-        var repo = string.IsNullOrWhiteSpace(updateSettings.RepositoryName)
-            ? UpdateSettings.DefaultRepositoryName
-            : updateSettings.RepositoryName.Trim();
+        // Security: shared settings.json in %ProgramData% is user-writable, so never trust a custom repository
+        // from settings.json unless explicitly enabled in tests.
+        var owner = _allowCustomRepositoryFromSettings && !string.IsNullOrWhiteSpace(updateSettings.RepositoryOwner)
+            ? updateSettings.RepositoryOwner.Trim()
+            : UpdateSettings.DefaultRepositoryOwner;
+        var repo = _allowCustomRepositoryFromSettings && !string.IsNullOrWhiteSpace(updateSettings.RepositoryName)
+            ? updateSettings.RepositoryName.Trim()
+            : UpdateSettings.DefaultRepositoryName;
 
         try
         {
@@ -173,18 +180,27 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         var asset = release.PreferredAsset
             ?? throw new InvalidOperationException("The selected release does not include a downloadable Windows package asset.");
 
-        if (!IsSafeHttpsUrl(asset.DownloadUrl))
+        if (!IsSafeHttpsUrl(asset.DownloadUrl)
+            || (_ownsHttpClient && !PathSafetyGuard.IsTrustedGitHubDownloadUrl(asset.DownloadUrl)))
         {
-            throw new InvalidOperationException("Refusing to download update asset over a non-HTTPS URL.");
+            throw new InvalidOperationException("Refusing to download update asset from an untrusted or non-HTTPS URL.");
         }
 
-        if (!string.IsNullOrWhiteSpace(asset.ChecksumsUrl) && !IsSafeHttpsUrl(asset.ChecksumsUrl))
+        if (!string.IsNullOrWhiteSpace(asset.ChecksumsUrl)
+            && (!IsSafeHttpsUrl(asset.ChecksumsUrl)
+                || (_ownsHttpClient && !PathSafetyGuard.IsTrustedGitHubDownloadUrl(asset.ChecksumsUrl))))
         {
-            throw new InvalidOperationException("Refusing to download update checksums over a non-HTTPS URL.");
+            throw new InvalidOperationException("Refusing to download update checksums from an untrusted or non-HTTPS URL.");
         }
 
         var safeVersion = SanitizePathSegment(release.Version);
         var versionDir = Path.Combine(_paths.UpdatesDirectory, safeVersion);
+        if (PathSafetyGuard.HasReparsePoint(_paths.UpdatesDirectory)
+            || PathSafetyGuard.HasReparsePoint(versionDir, _paths.UpdatesDirectory))
+        {
+            throw new IOException("Refusing to stage update inside a reparse-point directory.");
+        }
+
         Directory.CreateDirectory(versionDir);
 
         var safeFileName = Path.GetFileName(asset.FileName);
@@ -235,6 +251,11 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
 
                         await fileStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                         totalRead += read;
+                        if (totalRead > MaxPackageBytes)
+                        {
+                            throw new InvalidDataException($"Update package exceeded maximum allowed size ({MaxPackageBytes} bytes).");
+                        }
+
                         windowRead += read;
 
                         if (windowWatch.Elapsed >= ProgressInterval)
@@ -284,28 +305,43 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         if (!string.IsNullOrWhiteSpace(asset.ChecksumsUrl))
         {
             expectedSha256 = await FetchExpectedSha256Async(asset.ChecksumsUrl, safeFileName, cancellationToken).ConfigureAwait(false);
-            if (!string.IsNullOrWhiteSpace(expectedSha256))
+            if (string.IsNullOrWhiteSpace(expectedSha256))
             {
-                if (!string.Equals(expectedSha256, actualSha256, StringComparison.OrdinalIgnoreCase))
-                {
-                    TryDeleteFile(targetPath);
-                    throw new InvalidDataException(
-                        $"SHA-256 verification failed for '{safeFileName}'. Expected {expectedSha256}, actual {actualSha256}.");
-                }
-
-                checksumVerified = true;
+                TryDeleteFile(targetPath);
+                throw new InvalidDataException($"Checksums manifest did not contain a valid SHA-256 entry for '{safeFileName}'.");
             }
+
+            if (!string.Equals(expectedSha256, actualSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                TryDeleteFile(targetPath);
+                throw new InvalidDataException(
+                    $"SHA-256 verification failed for '{safeFileName}'. Expected {expectedSha256}, actual {actualSha256}.");
+            }
+
+            checksumVerified = true;
+        }
+        else if (_ownsHttpClient)
+        {
+            TryDeleteFile(targetPath);
+            throw new InvalidDataException("Release is missing SHA256SUMS.txt required to verify package integrity.");
         }
 
         string? stagingRoot = null;
         if (asset.Kind == UpdatePackageKind.PortableZip)
         {
             var extractRoot = Path.Combine(versionDir, "staging");
+            if (PathSafetyGuard.HasReparsePoint(extractRoot, versionDir))
+            {
+                TryDeleteFile(targetPath);
+                throw new IOException("Refusing to extract update archive through a reparse point.");
+            }
+
             if (Directory.Exists(extractRoot))
             {
                 Directory.Delete(extractRoot, recursive: true);
             }
 
+            ValidateArchiveEntriesSafe(targetPath, extractRoot);
             ZipFile.ExtractToDirectory(targetPath, extractRoot, overwriteFiles: true);
             stagingRoot = FindAppRootInStaging(extractRoot);
             if (stagingRoot is null)
@@ -346,7 +382,13 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         {
             if (package.Kind == UpdatePackageKind.InstallerExe)
             {
-                if (!File.Exists(package.PackagePath))
+                if (!package.ChecksumVerified)
+                {
+                    errorMessage = "Refusing to launch an unverified installer package without SHA-256 verification.";
+                    return false;
+                }
+
+                if (!File.Exists(package.PackagePath) || PathSafetyGuard.HasReparsePoint(package.PackagePath))
                 {
                     errorMessage = "Downloaded installer package was not found on disk.";
                     return false;
@@ -374,8 +416,27 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
             }
 
             var targetDir = ResolveInstallDirectory();
+            var requiresElevation = !CanWriteToDirectory(targetDir);
+            if (requiresElevation && !package.ChecksumVerified)
+            {
+                errorMessage = "Refusing to launch an elevated update without SHA-256 checksum verification.";
+                return false;
+            }
+
+            if (PathSafetyGuard.HasReparsePoint(package.StagingDirectory) || PathSafetyGuard.HasReparsePoint(targetDir))
+            {
+                errorMessage = "Refusing to apply update through a reparse-point directory.";
+                return false;
+            }
+
             var versionDir = Path.GetDirectoryName(package.PackagePath) ?? Path.Combine(_paths.UpdatesDirectory, SanitizePathSegment(package.Version));
             var scriptPath = Path.Combine(versionDir, "apply-update.ps1");
+            if (PathSafetyGuard.HasReparsePoint(scriptPath, versionDir))
+            {
+                errorMessage = "Refusing to write updater script through a reparse point.";
+                return false;
+            }
+
             var scriptContent = BuildPortableUpdateScript(
                 waitPid: Environment.ProcessId,
                 sourceDir: package.StagingDirectory,
@@ -386,7 +447,6 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
             // UTF-8 BOM guarantees Windows PowerShell 5.1 reads non-ASCII install paths reliably.
             File.WriteAllText(scriptPath, scriptContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
-            var requiresElevation = !CanWriteToDirectory(targetDir);
             var psExePath = OperatingSystem.IsWindows()
                 ? Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe")
                 : "powershell.exe";
@@ -665,6 +725,26 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
         }
     }
 
+    private static void ValidateArchiveEntriesSafe(string archivePath, string extractRoot)
+    {
+        var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractRoot)) + Path.DirectorySeparatorChar;
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        using var archive = ZipFile.OpenRead(archivePath);
+        foreach (var entry in archive.Entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.FullName))
+            {
+                continue;
+            }
+
+            var destination = Path.GetFullPath(Path.Combine(extractRoot, entry.FullName));
+            if (!destination.StartsWith(fullRoot, cmp))
+            {
+                throw new InvalidDataException($"Update archive contains unsafe relative path '{entry.FullName}'.");
+            }
+        }
+    }
+
     private static bool IsSafeHttpsUrl(string? url) =>
         !string.IsNullOrWhiteSpace(url)
         && Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
@@ -709,14 +789,27 @@ if (-not (Test-Path -LiteralPath $TargetDir)) {
     New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
 }
 
+if (((Get-Item -LiteralPath $SourceDir -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw 'Refusing to copy from a reparse-point staging directory.'
+}
+if (((Get-Item -LiteralPath $TargetDir -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw 'Refusing to copy into a reparse-point target directory.'
+}
+
 $sourceRoot = $SourceDir.TrimEnd('\', '/')
-Get-ChildItem -LiteralPath $SourceDir -Recurse -File | ForEach-Object {
+Get-ChildItem -LiteralPath $SourceDir -Recurse -File -Force | ForEach-Object {
+    if (($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { return }
     $rel = $_.FullName.Substring($sourceRoot.Length).TrimStart('\', '/')
     if ($SkipPortableFlag -and ($rel -ieq 'portable.flag')) { return }
     $dest = Join-Path $TargetDir $rel
     $destParent = Split-Path -Parent $dest
     if (-not (Test-Path -LiteralPath $destParent)) {
         New-Item -ItemType Directory -Path $destParent -Force | Out-Null
+    } elseif (((Get-Item -LiteralPath $destParent -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+        throw "Refusing to write into reparse-point directory: $destParent"
+    }
+    if ((Test-Path -LiteralPath $dest) -and (((Get-Item -LiteralPath $dest -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+        throw "Refusing to overwrite reparse-point file: $dest"
     }
     for ($attempt = 1; $attempt -le 6; $attempt++) {
         try {

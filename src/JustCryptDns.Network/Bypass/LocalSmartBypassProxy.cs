@@ -10,6 +10,7 @@ using JustCryptDns.Core.Configuration;
 using JustCryptDns.Core.Interfaces;
 using JustCryptDns.Core.Models;
 using JustCryptDns.Core.Network;
+using JustCryptDns.Core.Security;
 using Microsoft.Extensions.Logging;
 
 namespace JustCryptDns.Network.Bypass;
@@ -22,6 +23,7 @@ namespace JustCryptDns.Network.Bypass;
 public sealed class LocalSmartBypassProxy : IAsyncDisposable
 {
     private const int RelayBufferSize = 32 * 1024;
+    private const int MaxConcurrentSessions = 512;
     private static readonly TimeSpan SocketIdleTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan HalfCloseDrainTimeout = TimeSpan.FromSeconds(10);
     private static readonly ReadOnlyMemory<byte> Http200EstablishedBytes = "HTTP/1.1 200 Connection Established\r\n\r\n"u8.ToArray();
@@ -37,6 +39,8 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
     private readonly UpstreamTunnelConnector _connector;
     private readonly Action<BypassActionKind, string, int, string, string, double, string?> _recordEvent;
     private readonly ILogger _logger;
+    private readonly bool _blockForbiddenDestinationIps;
+    private readonly SemaphoreSlim _sessionGate = new(MaxConcurrentSessions, MaxConcurrentSessions);
     private readonly CancellationTokenSource _cts = new();
     private readonly ConcurrentDictionary<TcpClient, byte> _activeClients = new();
 
@@ -54,7 +58,8 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         BypassRuleMatcher matcher,
         UpstreamTunnelConnector connector,
         Action<BypassActionKind, string, int, string, string, double, string?> recordEvent,
-        ILogger logger)
+        ILogger logger,
+        bool blockForbiddenDestinationIps = false)
     {
         _listenAddress = listenAddress;
         _requestedPort = port;
@@ -65,6 +70,7 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         _connector = connector;
         _recordEvent = recordEvent;
         _logger = logger;
+        _blockForbiddenDestinationIps = blockForbiddenDestinationIps;
     }
 
     public int BoundPort { get; private set; }
@@ -101,7 +107,23 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
             try
             {
                 client = await _listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
-                _ = Task.Run(() => HandleClientConnectionAsync(client, ct), ct);
+                if (!_sessionGate.Wait(0, CancellationToken.None))
+                {
+                    client.Dispose();
+                    continue;
+                }
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await HandleClientConnectionAsync(client, ct).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        try { _sessionGate.Release(); } catch (ObjectDisposedException) { }
+                    }
+                }, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -243,10 +265,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
             await stream.ReadExactlyAsync(portBytes, hCt).ConfigureAwait(false);
             targetPort = BinaryPrimitives.ReadUInt16BigEndian(portBytes);
 
-            if (IsSelfLoop(targetHost, targetPort))
+            if (await IsForbiddenDestinationAsync(targetHost, targetPort, hCt).ConfigureAwait(false))
             {
                 await SendSocks5ReplyAsync(stream, 0x02, hCt).ConfigureAwait(false);
-                _recordEvent(BypassActionKind.Failed, targetHost, targetPort, "SOCKS5", "LoopPrevented", 0, "Blocked proxy self-loop.");
+                _recordEvent(BypassActionKind.Failed, targetHost, targetPort, "SOCKS5", "TargetBlocked", 0, "Blocked forbidden loopback/link-local target.");
                 return;
             }
 
@@ -296,10 +318,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
                 return;
             }
 
-            if (IsSelfLoop(host, port))
+            if (await IsForbiddenDestinationAsync(host, port, hCt).ConfigureAwait(false))
             {
                 await stream.WriteAsync(Http403ForbiddenBytes, hCt).ConfigureAwait(false);
-                _recordEvent(BypassActionKind.Failed, host, port, "HTTP CONNECT", "LoopPrevented", 0, "Blocked proxy self-loop.");
+                _recordEvent(BypassActionKind.Failed, host, port, "HTTP CONNECT", "TargetBlocked", 0, "Blocked forbidden loopback/link-local target.");
                 return;
             }
 
@@ -332,10 +354,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
             pathAndQuery = string.IsNullOrEmpty(target) ? "/" : target;
         }
 
-        if (IsSelfLoop(plainHost, plainPort))
+        if (await IsForbiddenDestinationAsync(plainHost, plainPort, ct).ConfigureAwait(false))
         {
-            await stream.WriteAsync("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), ct).ConfigureAwait(false);
-            _recordEvent(BypassActionKind.Failed, plainHost, plainPort, "HTTP", "LoopPrevented", 0, "Blocked proxy self-loop.");
+            await stream.WriteAsync(Http403ForbiddenBytes, ct).ConfigureAwait(false);
+            _recordEvent(BypassActionKind.Failed, plainHost, plainPort, "HTTP", "TargetBlocked", 0, "Blocked forbidden loopback/link-local target.");
             return;
         }
 
@@ -576,10 +598,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         try
         {
             IPAddress remoteIp;
-            (direct, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct).ConfigureAwait(false);
-            if (IsLoopbackSelfEndpoint(remoteIp, targetPort))
+            (direct, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct, IsForbiddenResolvedIp).ConfigureAwait(false);
+            if (IsForbiddenResolvedIp(remoteIp, targetPort))
             {
-                throw new IOException("Blocked proxy self-loop to resolved local listener.");
+                throw new IOException("Blocked proxy connection to forbidden loopback or link-local address.");
             }
 
             RegisterActiveClient(direct);
@@ -625,10 +647,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         try
         {
             IPAddress remoteIp;
-            (direct, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct).ConfigureAwait(false);
-            if (IsLoopbackSelfEndpoint(remoteIp, targetPort))
+            (direct, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct, IsForbiddenResolvedIp).ConfigureAwait(false);
+            if (IsForbiddenResolvedIp(remoteIp, targetPort))
             {
-                throw new IOException("Blocked proxy self-loop to resolved local listener.");
+                throw new IOException("Blocked proxy connection to forbidden loopback or link-local address.");
             }
 
             RegisterActiveClient(direct);
@@ -727,10 +749,10 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         {
             var connectSw = Stopwatch.StartNew();
             IPAddress remoteIp;
-            (upstream, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct).ConfigureAwait(false);
-            if (IsLoopbackSelfEndpoint(remoteIp, targetPort))
+            (upstream, remoteIp) = await _connector.ConnectDirectAsync(targetHost, targetPort, settings.ResolveTargetViaLocalDns, allowIpv6, settings.ConnectTimeoutMs, ct, IsForbiddenResolvedIp).ConfigureAwait(false);
+            if (IsForbiddenResolvedIp(remoteIp, targetPort))
             {
-                throw new IOException("Blocked proxy self-loop to resolved local listener.");
+                throw new IOException("Blocked proxy connection to forbidden loopback or link-local address.");
             }
 
             connectSw.Stop();
@@ -1047,6 +1069,77 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         }
     }
 
+    internal bool IsForbiddenTargetHost(string host, int port)
+    {
+        if (port is <= 0 or > 65535 || IsSelfLoop(host, port))
+        {
+            return true;
+        }
+
+        if (!_blockForbiddenDestinationIps)
+        {
+            return false;
+        }
+
+        var clean = host.Trim().TrimEnd('.');
+        if (clean.StartsWith('[') && clean.EndsWith(']') && clean.Length > 2)
+        {
+            clean = clean[1..^1];
+        }
+
+        if (string.Equals(clean, "localhost", StringComparison.OrdinalIgnoreCase)
+            || clean.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return IPAddress.TryParse(clean, out var ip) && PathSafetyGuard.IsForbiddenProxyTargetIp(ip);
+    }
+
+    private bool IsForbiddenResolvedIp(IPAddress ip, int port)
+    {
+        if (IsLoopbackSelfEndpoint(ip, port))
+        {
+            return true;
+        }
+
+        return _blockForbiddenDestinationIps && PathSafetyGuard.IsForbiddenProxyTargetIp(ip);
+    }
+
+    private async Task<bool> IsForbiddenDestinationAsync(string host, int port, CancellationToken ct)
+    {
+        if (IsForbiddenTargetHost(host, port))
+        {
+            return true;
+        }
+
+        if (!_blockForbiddenDestinationIps)
+        {
+            return false;
+        }
+
+        var settings = _getSettings();
+        var (mode, _) = _matcher.EvaluateDecision(host, settings);
+        var usesRemoteTunnelOnly = mode == BypassMode.UpstreamTunnel
+            && settings.Upstream.Enabled
+            && settings.Upstream.Kind != UpstreamTunnelKind.None;
+        if (usesRemoteTunnelOnly)
+        {
+            return false;
+        }
+
+        var candidates = await _connector.ResolveTargetIpsAsync(host, settings.ResolveTargetViaLocalDns, _getAllowIpv6(), ct).ConfigureAwait(false);
+        foreach (var ip in candidates)
+        {
+            if (IsForbiddenResolvedIp(ip, port))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool IsSelfLoop(string host, int port)
     {
         var pacPort = _getPacPort();
@@ -1157,5 +1250,6 @@ public sealed class LocalSmartBypassProxy : IAsyncDisposable
         }
 
         _cts.Dispose();
+        _sessionGate.Dispose();
     }
 }

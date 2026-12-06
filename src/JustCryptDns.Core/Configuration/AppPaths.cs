@@ -1,3 +1,5 @@
+using JustCryptDns.Core.Security;
+
 namespace JustCryptDns.Core.Configuration;
 
 /// <summary>
@@ -222,29 +224,41 @@ public sealed class AppPaths : IAppPaths
 
         try
         {
+            if (PathSafetyGuard.HasReparsePoint(DataDirectory) || PathSafetyGuard.HasReparsePoint(legacySourceDir))
+            {
+                return false;
+            }
+
             EnsureCreated();
             var markerPath = Path.Combine(DataDirectory, LegacyMigrationMarkerFileName);
-            if (File.Exists(markerPath))
+            if (File.Exists(markerPath) || PathSafetyGuard.HasReparsePoint(markerPath, DataDirectory))
             {
                 return false;
             }
 
             var migratedSettings = false;
             var legacySettings = Path.Combine(legacySourceDir, "settings.json");
-            if (File.Exists(legacySettings))
+            if (File.Exists(legacySettings)
+                && !PathSafetyGuard.HasReparsePoint(legacySettings, legacySourceDir)
+                && !PathSafetyGuard.HasReparsePoint(SettingsFile, DataDirectory))
             {
                 File.Copy(legacySettings, SettingsFile, overwrite: true);
                 migratedSettings = true;
             }
 
             var legacyDnsBackup = Path.Combine(legacySourceDir, "dns-backup.json");
-            if (File.Exists(legacyDnsBackup) && !File.Exists(DnsBackupFile))
+            if (File.Exists(legacyDnsBackup)
+                && !File.Exists(DnsBackupFile)
+                && !PathSafetyGuard.HasReparsePoint(legacyDnsBackup, legacySourceDir)
+                && !PathSafetyGuard.HasReparsePoint(DnsBackupFile, DataDirectory))
             {
                 File.Copy(legacyDnsBackup, DnsBackupFile, overwrite: false);
             }
 
             var legacyEngineDir = Path.Combine(legacySourceDir, "engine");
-            if (Directory.Exists(legacyEngineDir))
+            if (Directory.Exists(legacyEngineDir)
+                && !PathSafetyGuard.HasReparsePoint(legacyEngineDir, legacySourceDir)
+                && !PathSafetyGuard.HasReparsePoint(EngineDirectory, DataDirectory))
             {
                 CopyMissingDirectoryFiles(legacyEngineDir, EngineDirectory);
             }
@@ -272,8 +286,18 @@ public sealed class AppPaths : IAppPaths
         Directory.CreateDirectory(targetDir);
         foreach (var file in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
         {
+            if (PathSafetyGuard.HasReparsePoint(file, sourceDir))
+            {
+                continue;
+            }
+
             var relative = Path.GetRelativePath(sourceDir, file);
             var dest = Path.Combine(targetDir, relative);
+            if (PathSafetyGuard.HasReparsePoint(dest, targetDir))
+            {
+                continue;
+            }
+
             var destParent = Path.GetDirectoryName(dest);
             if (!string.IsNullOrWhiteSpace(destParent))
             {
