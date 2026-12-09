@@ -94,6 +94,7 @@ public static class ServiceRegistration
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<ITrayIconService, TrayIconService>();
         services.AddSingleton<IAboutWindowService, AboutWindowService>();
+        services.AddSingleton<IDonateWindowService, DonateWindowService>();
         services.AddSingleton<IAppLifecycleService, AppLifecycleService>();
         services.AddSingleton<IPageFactory, PageFactory>();
 
@@ -101,6 +102,7 @@ public static class ServiceRegistration
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddTransient<AboutViewModel>();
+        services.AddTransient<DonateViewModel>();
 
         // Pages: transient, created on navigation and disposed when left.
         services.AddTransient<DashboardViewModel>();

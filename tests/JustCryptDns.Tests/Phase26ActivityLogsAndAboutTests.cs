@@ -39,6 +39,13 @@ public sealed class Phase26ActivityLogsAndAboutTests : IDisposable
         public BugDiagnosticsSnapshot Capture() => new("1.9.0", "Windows 11", "Running", "Cloudflare", "Running", "AllWebsitesSmart", "Ethernet", []);
     }
 
+    private sealed class StubDonateWindowService : IDonateWindowService
+    {
+        public int ShowCallCount { get; private set; }
+
+        public void Show(System.Windows.Window? owner = null) => ShowCallCount++;
+    }
+
     [Fact]
     public async Task ActivityLogsViewModel_ParsesServiceUiAndRecoveryLogs_FiltersBySourceLevelAndSearch_AndCleansOldFiles()
     {
@@ -99,20 +106,62 @@ public sealed class Phase26ActivityLogsAndAboutTests : IDisposable
     }
 
     [Fact]
-    public void AboutViewModel_ExposesNewLogoAndUpdatedRecentReleaseStrings()
+    public void AboutViewModel_ExposesNewLogoAndUpdatedRecentReleaseStrings_AndOpensDonateWindow()
     {
+        var donateStub = new StubDonateWindowService();
         using var aboutVm = new AboutViewModel(
             _paths,
             new StubBugCollector(),
-            new NavigationService(),
+            donateStub,
             NullLogger<AboutViewModel>.Instance);
 
         Assert.EndsWith("Resources/AppLogo.png", aboutVm.AppLogoPackUri, StringComparison.Ordinal);
+
+        aboutVm.OpenDonateCommand.Execute(null);
+        Assert.Equal(1, donateStub.ShowCallCount);
 
         var loc = LocalizationManager.Instance;
         Assert.Contains("1.9.0", loc["About_RecentUpdates_Body"], StringComparison.Ordinal);
         Assert.Contains("1.8.9", loc["About_RecentUpdates_Body"], StringComparison.Ordinal);
         Assert.Contains("1.8.8", loc["About_RecentUpdates_Body"], StringComparison.Ordinal);
+        Assert.Equal("<3 Donate", loc["About_Btn_Donate"]);
         Assert.False(string.IsNullOrWhiteSpace(loc["Nav_ActivityLogs"]));
+    }
+
+    [Fact]
+    public void DonateViewModel_ExposesFiveTiersWithExactBankDetailsQrUrisAndTransferContents()
+    {
+        var vm = new DonateViewModel();
+
+        Assert.Equal("VP Bank", vm.BankName);
+        Assert.Equal("59182087777", vm.AccountNumber);
+        Assert.Equal("NGUYEN THANH LONG", vm.AccountHolder);
+        Assert.Equal(5, vm.Tiers.Count);
+
+        (string Id, int Amount, string Content, string QrSuffix)[] expected =
+        [
+            ("10k", 10_000, "mua cho long banh my", "Resources/Donate/qr-10k.jpg"),
+            ("50k", 50_000, "mua cho long coc tra sua", "Resources/Donate/qr-50k.jpg"),
+            ("100k", 100_000, "mua cho long bat pho dac biet", "Resources/Donate/qr-100k.jpg"),
+            ("200k", 200_000, "mua cho long tien xang nua thang", "Resources/Donate/qr-200k.jpg"),
+            ("500k", 500_000, "ban phuoc ban loc", "Resources/Donate/qr-500k.jpg"),
+        ];
+
+        Assert.Same(vm.Tiers[0], vm.SelectedTier);
+        Assert.True(vm.Tiers[0].IsSelected);
+
+        for (var i = 0; i < expected.Length; i++)
+        {
+            var tier = vm.Tiers[i];
+            Assert.Equal(expected[i].Id, tier.Id);
+            Assert.Equal(expected[i].Amount, tier.AmountVnd);
+            Assert.Equal(expected[i].Content, tier.TransferContent);
+            Assert.EndsWith(expected[i].QrSuffix, tier.QrPackUri, StringComparison.Ordinal);
+
+            vm.SelectTierCommand.Execute(tier);
+            Assert.Same(tier, vm.SelectedTier);
+            Assert.True(tier.IsSelected);
+            Assert.Single(vm.Tiers, t => t.IsSelected);
+        }
     }
 }

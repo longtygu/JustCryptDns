@@ -39,7 +39,7 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
 
     private readonly IAppPaths _paths;
     private readonly IBugDiagnosticsCollector _diagnosticsCollector;
-    private readonly INavigationService _navigation;
+    private readonly IDonateWindowService _donateWindow;
     private readonly ILogger<AboutViewModel> _logger;
     private BugDiagnosticsSnapshot? _latestSnapshot;
 
@@ -82,18 +82,18 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
     public AboutViewModel(
         IAppPaths paths,
         IBugDiagnosticsCollector diagnosticsCollector,
-        INavigationService navigation,
+        IDonateWindowService donateWindow,
         ILogger<AboutViewModel> logger)
     {
         _paths = paths;
         _diagnosticsCollector = diagnosticsCollector;
-        _navigation = navigation;
+        _donateWindow = donateWindow;
         _logger = logger;
 
         Version = Assembly.GetEntryAssembly()
             ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion
-            ?.Split('+')[0] ?? "1.9.0";
+            ?.Split('+')[0] ?? "1.9.1";
         OperatingSystemName = WindowsVersion.DisplayName;
 
         AttachedImages.CollectionChanged += (_, _) =>
@@ -156,30 +156,13 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void OpenDonate() => _donateWindow.Show();
+
+    [RelayCommand]
     private void OpenGitHubRepo() => TryOpenUrl(GitHubUrl);
 
     [RelayCommand]
     private void OpenAuthorFacebook() => TryOpenUrl(FacebookUrl);
-
-    [RelayCommand]
-    private void OpenUpdatesInSettings()
-    {
-        _navigation.Navigate(PageKeys.Settings);
-        if (Application.Current?.MainWindow is { } main)
-        {
-            if (!main.IsVisible)
-            {
-                main.Show();
-            }
-
-            if (main.WindowState == WindowState.Minimized)
-            {
-                main.WindowState = WindowState.Normal;
-            }
-
-            main.Activate();
-        }
-    }
 
     [RelayCommand]
     private void RefreshDiagnostics()

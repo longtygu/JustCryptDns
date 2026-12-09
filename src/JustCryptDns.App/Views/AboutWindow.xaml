@@ -66,6 +66,71 @@
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="12,8" />
         </Style>
+
+        <Style x:Key="Button.DonatePulse" TargetType="Button" BasedOn="{StaticResource Button.Base}">
+            <Setter Property="Foreground" Value="#FFFFFFFF" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource Radius.Control}">
+                            <Border.Background>
+                                <SolidColorBrush x:Name="PulseBgBrush" Color="#FFE61E3B" />
+                            </Border.Background>
+                            <Border.BorderBrush>
+                                <SolidColorBrush x:Name="PulseBorderBrush" Color="#FFFF5C77" />
+                            </Border.BorderBrush>
+                            <Grid>
+                                <Border x:Name="StateOverlay" Background="Transparent" CornerRadius="{StaticResource Radius.Control}" IsHitTestVisible="False" />
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  RecognizesAccessKey="True" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsVisible" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard x:Name="DonatePulseStoryboard">
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <ColorAnimation Storyboard.TargetName="PulseBgBrush"
+                                                            Storyboard.TargetProperty="Color"
+                                                            From="#FFD91636" To="#FFFF3B5C"
+                                                            Duration="0:0:0.7">
+                                                <ColorAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </ColorAnimation.EasingFunction>
+                                            </ColorAnimation>
+                                            <ColorAnimation Storyboard.TargetName="PulseBorderBrush"
+                                                            Storyboard.TargetProperty="Color"
+                                                            From="#FFFF5C77" To="#FFFFC2CE"
+                                                            Duration="0:0:0.7">
+                                                <ColorAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </ColorAnimation.EasingFunction>
+                                            </ColorAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="DonatePulseStoryboard" />
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="StateOverlay" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="StateOverlay" Property="Background" Value="#30000000" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -166,6 +231,9 @@
                                         <TextBlock Style="{StaticResource Text.Body}" Text="{l:Loc About_BioDesc}" Margin="0,0,0,14" />
 
                                         <WrapPanel>
+                                            <Button Style="{StaticResource Button.DonatePulse}" Command="{Binding OpenDonateCommand}" Margin="0,0,10,8">
+                                                <TextBlock Text="{l:Loc About_Btn_Donate}" />
+                                            </Button>
                                             <Button Style="{StaticResource Button.Primary}" Command="{Binding OpenGitHubRepoCommand}" Margin="0,0,10,8">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE774;" FontSize="14" Margin="0,0,8,0" />
@@ -178,16 +246,10 @@
                                                     <TextBlock Text="{l:Loc About_Btn_Facebook}" />
                                                 </StackPanel>
                                             </Button>
-                                            <Button Command="{Binding SelectTabByIndexCommand}" CommandParameter="2" Margin="0,0,10,8">
+                                            <Button Command="{Binding SelectTabByIndexCommand}" CommandParameter="2" Margin="0,0,0,8">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Style="{StaticResource Text.Icon}" Text="&#xEBE8;" FontSize="14" Margin="0,0,8,0" />
                                                     <TextBlock Text="{l:Loc About_Btn_ReportBug}" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Command="{Binding OpenUpdatesInSettingsCommand}" Margin="0,0,0,8">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE895;" FontSize="14" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{l:Loc About_Btn_CheckUpdates}" />
                                                 </StackPanel>
                                             </Button>
                                         </WrapPanel>

@@ -69,14 +69,21 @@ public sealed class ViewInstantiationSmokeTests
                     view.Measure(new Size(1000, 900));
                 }
 
-                // Also verify AboutWindow XAML parses and initializes cleanly.
+                // Also verify AboutWindow and DonateWindow XAML parse and initialize cleanly.
+                var appearance = new StubAppearance();
                 using var aboutVm = new AboutViewModel(
                     new AppPaths(Path.Combine(Path.GetTempPath(), "justcryptdns-smoke")),
                     new StubBugCollector(),
-                    new NavigationService(),
+                    new StubDonateWindowService(),
                     NullLogger<AboutViewModel>.Instance);
-                var aboutWindow = new AboutWindow(aboutVm, new StubAppearance());
+                var aboutWindow = new AboutWindow(aboutVm, appearance);
                 Assert.NotNull(aboutWindow.Content);
+
+                var donateVm = new DonateViewModel();
+                var donateWindow = new DonateWindow(donateVm, appearance);
+                var donateContent = Assert.IsAssignableFrom<UIElement>(donateWindow.Content);
+                donateContent.Measure(new Size(660, 620));
+                Assert.True(donateContent.DesiredSize.Height > 0);
             }
             catch (Exception ex)
             {
@@ -133,6 +140,13 @@ public sealed class ViewInstantiationSmokeTests
     private sealed class StubBugCollector : IBugDiagnosticsCollector
     {
         public BugDiagnosticsSnapshot Capture() => new("1.4.0", "Windows", "Stopped", "Cloudflare", "Stopped", "AllWebsitesSmart", "Ethernet", []);
+    }
+
+    private sealed class StubDonateWindowService : IDonateWindowService
+    {
+        public void Show(Window? owner = null)
+        {
+        }
     }
 
     private sealed class StubAppearance : IAppearanceService

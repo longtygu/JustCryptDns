@@ -1920,6 +1920,9 @@
   <data name="About_BioDesc" xml:space="preserve">
     <value>JustCryptDns được xây dựng bằng C# / .NET 8 và WPF nhằm hợp nhất phân giải DNS mã hóa độ trễ thấp (DoH / DoT / DNSCrypt v2), vượt chặn DPI không cần kernel driver, bộ chuyển 5 chế độ thông minh, Lá chắn Windows Firewall và nhật ký hoạt động toàn hệ thống — chạy bền bỉ qua Windows Service siêu nhẹ.</value>
   </data>
+  <data name="About_Btn_Donate" xml:space="preserve">
+    <value>&lt;3 Donate</value>
+  </data>
   <data name="About_Btn_GitHub" xml:space="preserve">
     <value>Mở Repo GitHub</value>
   </data>
@@ -1931,6 +1934,39 @@
   </data>
   <data name="About_Btn_CheckUpdates" xml:space="preserve">
     <value>Kiểm tra cập nhật</value>
+  </data>
+  <data name="Donate_WindowTitle" xml:space="preserve">
+    <value>Ủng hộ tác giả (Donate)</value>
+  </data>
+  <data name="Donate_Subtitle" xml:space="preserve">
+    <value>Chọn mức ủng hộ bên trái để hiển thị mã VietQR tương ứng bên phải, hoặc sao chép thông tin chuyển khoản bên dưới. Cảm ơn bạn đã đồng hành cùng JustCryptDns!</value>
+  </data>
+  <data name="Donate_Tier_10k" xml:space="preserve">
+    <value>Bánh mỳ</value>
+  </data>
+  <data name="Donate_Tier_50k" xml:space="preserve">
+    <value>Cốc trà sữa</value>
+  </data>
+  <data name="Donate_Tier_100k" xml:space="preserve">
+    <value>Bát phở đặc biệt</value>
+  </data>
+  <data name="Donate_Tier_200k" xml:space="preserve">
+    <value>Tiền xăng nửa tháng</value>
+  </data>
+  <data name="Donate_Tier_500k" xml:space="preserve">
+    <value>Ban phước ban lộc</value>
+  </data>
+  <data name="Donate_BankLabel" xml:space="preserve">
+    <value>Ngân hàng</value>
+  </data>
+  <data name="Donate_AccountNumberLabel" xml:space="preserve">
+    <value>Số tài khoản</value>
+  </data>
+  <data name="Donate_AccountHolderLabel" xml:space="preserve">
+    <value>Chủ tài khoản</value>
+  </data>
+  <data name="Donate_ContentLabel" xml:space="preserve">
+    <value>Nội dung</value>
   </data>
   <data name="About_Highlights_Title" xml:space="preserve">
     <value>Mục tiêu thiết kế &amp; Điểm nổi bật</value>

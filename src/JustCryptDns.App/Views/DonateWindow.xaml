@@ -1,0 +1,292 @@
+<Window x:Class="JustCryptDns.App.Views.DonateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:JustCryptDns.App.ViewModels"
+        xmlns:l="clr-namespace:JustCryptDns.App.Localization"
+        xmlns:controls="clr-namespace:JustCryptDns.App.Controls"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:DonateViewModel}"
+        Title="{l:Loc Donate_WindowTitle}"
+        Width="660" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.WindowBackground}"
+        Foreground="{DynamicResource Brush.TextPrimary}"
+        FontFamily="{StaticResource Font.UI}" FontSize="{DynamicResource Font.Size.Body}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="OnWindowPreviewKeyDown"
+        Icon="pack://application:,,,/JustCryptDns;component/Resources/AppIcon.ico">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="46" ResizeBorderThickness="0" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Donate.AccentBrush" Color="#FFFF3B5C" />
+        <SolidColorBrush x:Key="Donate.AccentSubtleBrush" Color="#22FF3B5C" />
+        <SolidColorBrush x:Key="Donate.AccentBorderHoverBrush" Color="#88FF3B5C" />
+
+        <Style x:Key="DonateTierButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual.Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Card}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.ControlBorder}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Height" Value="54" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brush.CardHover}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Donate.AccentBorderHoverBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource Donate.AccentSubtleBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Donate.AccentBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1">
+        <Grid>
+            <Border Background="{DynamicResource Brush.BackgroundDecoration}" IsHitTestVisible="False" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Title bar -->
+                <Grid Grid.Row="0" Margin="20,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24" Height="24" CornerRadius="7" Background="{StaticResource Donate.AccentSubtleBrush}" Margin="0,0,10,0">
+                            <TextBlock Style="{StaticResource Text.Icon}" Text="&#xEB52;" FontSize="12"
+                                       Foreground="{StaticResource Donate.AccentBrush}" />
+                        </Border>
+                        <TextBlock Text="{l:Loc Donate_WindowTitle}" FontWeight="SemiBold"
+                                   FontSize="{DynamicResource Font.Size.BodyLarge}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource Button.CaptionClose}" Content="&#xE8BB;" Click="OnClose"
+                            WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc Window_Close}" />
+                </Grid>
+
+                <!-- Body -->
+                <StackPanel Grid.Row="1" Margin="24,8,24,24">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_Subtitle}" Margin="0,0,0,16" />
+
+                    <!-- Top 2-column area: 5 tier cards on the left, dynamic QR card on the right -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="232" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: 5 selectable donate tiers -->
+                        <ItemsControl Grid.Column="0" ItemsSource="{Binding Tiers}" VerticalAlignment="Center">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DonateTierItem}">
+                                    <Button Style="{StaticResource DonateTierButton}"
+                                            Margin="0,0,0,8"
+                                            Command="{Binding DataContext.SelectTierCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Tier icon -->
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="9" Margin="0,0,12,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource Brush.SubtleHover}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource Donate.AccentSubtleBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Glyph}" FontSize="15">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Icon}">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource Donate.AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+
+                                            <!-- Tier title -->
+                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,0,10,0">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource LocKey}">
+                                                        <Binding Path="TitleLocKey" />
+                                                        <Binding Path="Culture" Source="{x:Static l:LocalizationManager.Instance}" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+
+                                            <!-- Tier amount -->
+                                            <TextBlock Grid.Column="2" Text="{Binding AmountDisplay}"
+                                                       FontFamily="{StaticResource Font.Mono}" FontWeight="SemiBold"
+                                                       FontSize="{DynamicResource Font.Size.Caption}"
+                                                       VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource Donate.AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- Radio / check indicator (kleaner-inspired) -->
+                                            <Border Grid.Column="3" Width="20" Height="20" CornerRadius="10"
+                                                    BorderThickness="2" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.ControlBorderHover}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource Donate.AccentBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{StaticResource Donate.AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE73E;" FontSize="10"
+                                                           FontWeight="Bold" Foreground="White"
+                                                           Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Right: Dynamic VietQR image card matching the selected tier -->
+                        <Border Grid.Column="2" Background="#FFFFFFFF" BorderBrush="{DynamicResource Brush.CardBorder}"
+                                BorderThickness="1" CornerRadius="16" Padding="8" VerticalAlignment="Stretch"
+                                Margin="0,0,0,8">
+                            <Grid>
+                                <Image Source="{Binding SelectedTier.QrPackUri}"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       SnapsToDevicePixels="True" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Bottom: Account details card (kleaner-inspired divided rows with inline copy) -->
+                    <Border Background="{DynamicResource Brush.Card}"
+                            BorderBrush="{DynamicResource Brush.CardBorder}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Margin="0,12,0,0">
+                        <StackPanel>
+                            <!-- Row 1: Bank -->
+                            <Grid Margin="16,10,12,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_BankLabel}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Style="{StaticResource TextBox.SelectableReadOnly}" FontWeight="SemiBold"
+                                         Text="{Binding BankName, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                            <!-- Row 2: Account Number -->
+                            <Grid Margin="16,8,12,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_AccountNumberLabel}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Style="{StaticResource TextBox.SelectableReadOnlyMono}" FontWeight="SemiBold"
+                                         Text="{Binding AccountNumber, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Button Grid.Column="2" Style="{StaticResource Button.CopyInline}"
+                                        controls:CopyTextBehavior.CopyText="{Binding AccountNumber}" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                            <!-- Row 3: Account Holder -->
+                            <Grid Margin="16,8,12,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_AccountHolderLabel}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Style="{StaticResource TextBox.SelectableReadOnly}" FontWeight="SemiBold"
+                                         Text="{Binding AccountHolder, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Button Grid.Column="2" Style="{StaticResource Button.CopyInline}"
+                                        controls:CopyTextBehavior.CopyText="{Binding AccountHolder}" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource Brush.Divider}" />
+
+                            <!-- Row 4: Transfer Content (changes dynamically with selected tier) -->
+                            <Grid Margin="16,8,12,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_ContentLabel}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Style="{StaticResource TextBox.SelectableReadOnlyMono}" FontWeight="SemiBold"
+                                         Foreground="{StaticResource Donate.AccentBrush}"
+                                         Text="{Binding SelectedTier.TransferContent, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Button Grid.Column="2" Style="{StaticResource Button.CopyInline}"
+                                        controls:CopyTextBehavior.CopyText="{Binding SelectedTier.TransferContent}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

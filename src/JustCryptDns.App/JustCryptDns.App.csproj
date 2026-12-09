@@ -36,6 +36,11 @@
     <Resource Include="Resources\AppIcon.ico" />
     <Resource Include="Resources\AppLogo.png" />
     <Resource Include="Resources\AuthorAvatar.jpg" />
+    <Resource Include="Resources\Donate\qr-10k.jpg" />
+    <Resource Include="Resources\Donate\qr-50k.jpg" />
+    <Resource Include="Resources\Donate\qr-100k.jpg" />
+    <Resource Include="Resources\Donate\qr-200k.jpg" />
+    <Resource Include="Resources\Donate\qr-500k.jpg" />
   </ItemGroup>
 
   <ItemGroup>
