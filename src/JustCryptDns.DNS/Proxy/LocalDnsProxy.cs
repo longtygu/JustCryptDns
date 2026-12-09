@@ -69,7 +69,7 @@ public static class PortConflictDetector
 
         var suggested = FindAvailablePort(listenAddress);
         var suggestedLoopback = port == 53 ? FindAvailableLoopbackForPort53(excludeIp: listenAddress) : null;
-        var (ownerName, ownerPid, serviceName) = TryFindPortOwnerDetails(port);
+        var (ownerName, ownerPid, serviceName) = TryFindPortOwnerDetails(port, listenAddress: listenAddress);
         var ownerText = ownerName is not null && ownerPid.HasValue
             ? $"'{ownerName}' (PID {ownerPid.Value})"
             : "another process";
@@ -91,6 +91,8 @@ public static class PortConflictDetector
     /// <summary>
     /// Probes alternate IPv4 loopback addresses (127.0.0.2..127.0.0.54) on standard port 53 so JustCryptDns
     /// can intercept Windows system DNS on port 53 even while another proxy occupies 127.0.0.1:53.
+    /// Uses the exact same conflict predicate as <see cref="CheckConflict"/> so suggested addresses
+    /// can never ping-pong back into a conflict on retry.
     /// </summary>
     public static string? FindAvailableLoopbackForPort53(IPAddress? excludeIp = null)
     {
@@ -102,7 +104,7 @@ public static class PortConflictDetector
                 continue;
             }
 
-            if (CanBindUdpAndTcp(candidate, 53))
+            if (!IsPortInUse(candidate, 53, out _))
             {
                 return ipText;
             }
@@ -111,27 +113,53 @@ public static class PortConflictDetector
         return null;
     }
 
-    public static bool CanBindUdpAndTcp(IPAddress address, int port)
+    public static bool CanBindUdpAndTcp(IPAddress address, int port) =>
+        !TryProbeBindConflict(address, port, out _);
+
+    private static bool TryProbeBindConflict(IPAddress address, int port, out string protocol)
     {
+        ArgumentNullException.ThrowIfNull(address);
+
+        var udpFailed = false;
+        var tcpFailed = false;
         Socket? udp = null;
         TcpListener? tcp = null;
         try
         {
-            udp = new Socket(address.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
-            udp.Bind(new IPEndPoint(address, port));
-            tcp = new TcpListener(address, port);
-            tcp.Start();
-            return true;
-        }
-        catch (SocketException)
-        {
-            return false;
+            try
+            {
+                udp = new Socket(address.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+                udp.Bind(new IPEndPoint(address, port));
+            }
+            catch (SocketException)
+            {
+                udpFailed = true;
+            }
+
+            try
+            {
+                tcp = new TcpListener(address, port);
+                tcp.Start();
+            }
+            catch (SocketException)
+            {
+                tcpFailed = true;
+            }
         }
         finally
         {
             try { tcp?.Stop(); } catch { }
             try { udp?.Dispose(); } catch { }
         }
+
+        if (!udpFailed && !tcpFailed)
+        {
+            protocol = string.Empty;
+            return false;
+        }
+
+        protocol = udpFailed && tcpFailed ? "UDP/TCP" : udpFailed ? "UDP" : "TCP";
+        return true;
     }
 
     public static (string? ProcessName, int? Pid) TryFindPortOwner(int port)
@@ -140,7 +168,10 @@ public static class PortConflictDetector
         return (proc, pid);
     }
 
-    public static (string? ProcessName, int? Pid, string? ServiceName) TryFindPortOwnerDetails(int port, bool excludeSelf = false)
+    public static (string? ProcessName, int? Pid, string? ServiceName) TryFindPortOwnerDetails(
+        int port,
+        bool excludeSelf = false,
+        IPAddress? listenAddress = null)
     {
         if (!OperatingSystem.IsWindows() || port <= 0)
         {
@@ -150,10 +181,10 @@ public static class PortConflictDetector
         try
         {
             var selfPid = excludeSelf ? Environment.ProcessId : -1;
-            var pid = FindUdpOwnerPid(port, addressFamily: 2, selfPid)
-                ?? FindTcpOwnerPid(port, addressFamily: 2, selfPid)
-                ?? FindUdpOwnerPid(port, addressFamily: 23, selfPid)
-                ?? FindTcpOwnerPid(port, addressFamily: 23, selfPid);
+            var pid = FindUdpOwnerPid(port, addressFamily: 2, selfPid, listenAddress)
+                ?? FindTcpOwnerPid(port, addressFamily: 2, selfPid, listenAddress)
+                ?? FindUdpOwnerPid(port, addressFamily: 23, selfPid, listenAddress)
+                ?? FindTcpOwnerPid(port, addressFamily: 23, selfPid, listenAddress);
             if (pid is > 4)
             {
                 string? procName = null;
@@ -335,7 +366,7 @@ public static class PortConflictDetector
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseServiceHandle(nint hSCObject);
 
-    private static int? FindUdpOwnerPid(int targetPort, int addressFamily, int excludePid)
+    private static int? FindUdpOwnerPid(int targetPort, int addressFamily, int excludePid, IPAddress? targetAddress = null)
     {
         var bufferSize = 0;
         _ = GetExtendedUdpTable(nint.Zero, ref bufferSize, false, addressFamily, 1 /* UDP_TABLE_OWNER_PID */, 0);
@@ -358,6 +389,9 @@ public static class PortConflictDetector
             var rowSize = isIpv6 ? 28 : 12;
             var portOffset = isIpv6 ? 20 : 4;
             var pidOffset = isIpv6 ? 24 : 8;
+            var wantIpv4 = !isIpv6 && targetAddress?.AddressFamily == AddressFamily.InterNetwork;
+            var targetIpv4 = wantIpv4 ? BitConverter.ToUInt32(targetAddress!.GetAddressBytes(), 0) : 0u;
+            int? fallbackPid = null;
             for (var i = 0; i < count; i++)
             {
                 var rawPort = Marshal.ReadInt32(rowPtr + portOffset);
@@ -365,21 +399,35 @@ public static class PortConflictDetector
                 var pid = Marshal.ReadInt32(rowPtr + pidOffset);
                 if (port == targetPort && pid > 4 && pid != excludePid)
                 {
-                    return pid;
+                    if (!wantIpv4)
+                    {
+                        return pid;
+                    }
+
+                    var localAddr = (uint)Marshal.ReadInt32(rowPtr);
+                    if (localAddr == targetIpv4)
+                    {
+                        return pid;
+                    }
+
+                    if (localAddr == 0u && fallbackPid is null)
+                    {
+                        fallbackPid = pid;
+                    }
                 }
 
                 rowPtr += rowSize;
             }
+
+            return fallbackPid;
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
         }
-
-        return null;
     }
 
-    private static int? FindTcpOwnerPid(int targetPort, int addressFamily, int excludePid)
+    private static int? FindTcpOwnerPid(int targetPort, int addressFamily, int excludePid, IPAddress? targetAddress = null)
     {
         var bufferSize = 0;
         _ = GetExtendedTcpTable(nint.Zero, ref bufferSize, false, addressFamily, 5 /* TCP_TABLE_OWNER_PID_ALL */, 0);
@@ -403,6 +451,9 @@ public static class PortConflictDetector
             var stateOffset = isIpv6 ? 48 : 0;
             var portOffset = isIpv6 ? 20 : 8;
             var pidOffset = isIpv6 ? 52 : 20;
+            var wantIpv4 = !isIpv6 && targetAddress?.AddressFamily == AddressFamily.InterNetwork;
+            var targetIpv4 = wantIpv4 ? BitConverter.ToUInt32(targetAddress!.GetAddressBytes(), 0) : 0u;
+            int? fallbackPid = null;
             for (var i = 0; i < count; i++)
             {
                 var state = Marshal.ReadInt32(rowPtr + stateOffset);
@@ -411,18 +462,32 @@ public static class PortConflictDetector
                 var pid = Marshal.ReadInt32(rowPtr + pidOffset);
                 if (state == 2 /* LISTEN */ && port == targetPort && pid > 4 && pid != excludePid)
                 {
-                    return pid;
+                    if (!wantIpv4)
+                    {
+                        return pid;
+                    }
+
+                    var localAddr = (uint)Marshal.ReadInt32(rowPtr + 4);
+                    if (localAddr == targetIpv4)
+                    {
+                        return pid;
+                    }
+
+                    if (localAddr == 0u && fallbackPid is null)
+                    {
+                        fallbackPid = pid;
+                    }
                 }
 
                 rowPtr += rowSize;
             }
+
+            return fallbackPid;
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
         }
-
-        return null;
     }
 
     [DllImport("iphlpapi.dll", SetLastError = true)]
@@ -433,23 +498,38 @@ public static class PortConflictDetector
 
     public static bool IsPortInUse(IPAddress listenAddress, int port, out string protocol)
     {
+        ArgumentNullException.ThrowIfNull(listenAddress);
         protocol = string.Empty;
+        if (port <= 0)
+        {
+            return false;
+        }
+
         try
         {
             var props = IPGlobalProperties.GetIPGlobalProperties();
-            var udpClash = props.GetActiveUdpListeners().Any(ep => ep.Port == port && EndpointsOverlap(ep.Address, listenAddress));
-            var tcpClash = props.GetActiveTcpListeners().Any(ep => ep.Port == port && EndpointsOverlap(ep.Address, listenAddress));
-            if (!udpClash && !tcpClash)
+            var udpListeners = props.GetActiveUdpListeners();
+            var tcpListeners = props.GetActiveTcpListeners();
+
+            // 1. Exact IP match (or requested wildcard 0.0.0.0 / ::) is always a true conflict so two DNS
+            //    proxies never compete for packets on the same specific endpoint.
+            var udpExactClash = udpListeners.Any(ep => ep.Port == port && HasExactOrRequestedWildcardOverlap(ep.Address, listenAddress));
+            var tcpExactClash = tcpListeners.Any(ep => ep.Port == port && HasExactOrRequestedWildcardOverlap(ep.Address, listenAddress));
+            if (udpExactClash || tcpExactClash)
             {
-                return false;
+                protocol = udpExactClash && tcpExactClash ? "UDP/TCP" : udpExactClash ? "UDP" : "TCP";
+                return true;
             }
 
-            protocol = udpClash && tcpClash ? "UDP/TCP" : udpClash ? "UDP" : "TCP";
-            return true;
+            // 2. When another service (such as Windows SharedAccess/HNS svchost) listens on wildcard 0.0.0.0:53
+            //    or [::]:53 without SO_EXCLUSIVEADDRUSE, Windows allows binding a specific loopback IP (e.g.
+            //    127.0.0.1:53 or 127.0.0.2:53) and routes exact-IP packets directly to our socket.
+            //    Probe actual UDP+TCP bindability instead of rejecting wildcard listeners blindly.
+            return TryProbeBindConflict(listenAddress, port, out protocol);
         }
         catch (NetworkInformationException)
         {
-            return false;
+            return TryProbeBindConflict(listenAddress, port, out protocol);
         }
     }
 
@@ -477,7 +557,7 @@ public static class PortConflictDetector
         return ((IPEndPoint)socket.LocalEndPoint!).Port;
     }
 
-    private static bool EndpointsOverlap(IPAddress bound, IPAddress requested)
+    internal static bool HasExactOrRequestedWildcardOverlap(IPAddress bound, IPAddress requested)
     {
         if (bound.Equals(requested))
         {
@@ -485,8 +565,7 @@ public static class PortConflictDetector
         }
 
         if (bound.AddressFamily == requested.AddressFamily
-            && (bound.Equals(IPAddress.Any) || bound.Equals(IPAddress.IPv6Any)
-                || requested.Equals(IPAddress.Any) || requested.Equals(IPAddress.IPv6Any)))
+            && (requested.Equals(IPAddress.Any) || requested.Equals(IPAddress.IPv6Any)))
         {
             return true;
         }

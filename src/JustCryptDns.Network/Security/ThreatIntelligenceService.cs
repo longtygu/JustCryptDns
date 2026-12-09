@@ -62,7 +62,7 @@ public sealed class ThreatIntelligenceService : IThreatIntelligenceService, IDis
                 Timeout = TimeSpan.FromSeconds(12),
                 MaxResponseContentBufferSize = 10L * 1024 * 1024,
             };
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.9.1");
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("JustCryptDns/1.9.2");
             _ownsHttpClient = true;
         }
 

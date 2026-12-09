@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Version-v1.9.1-4F8CFF?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v1.9.2-4F8CFF?style=flat-square" />
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%2010%2022H2%20%2F%2011%20x64-0EA5E9?style=flat-square" />
   <img alt="Runtime" src="https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square" />
   <img alt="Tests" src="https://img.shields.io/badge/Tests-274%20Passing-22C55E?style=flat-square" />
@@ -33,7 +33,7 @@
 
 **JustCryptDns** là bộ công cụ bảo mật mạng và DNS mã hóa thế hệ mới viết bằng C# / WPF (.NET 8) dành riêng cho **Windows 10 (22H2+) và Windows 11 x64**. Ứng dụng kết hợp **Proxy DNS cục bộ (DoH / DoT / DNSCrypt v2)**, **Vượt chặn DPI thuần C# không cần kernel driver** (an toàn với Anti-Cheat), **Chuyển đổi 5 chế độ vận hành thông minh**, **Tối ưu độ trễ chơi game**, **Giám sát kết nối kèm Lá chắn Windows Firewall** và **Nhật ký hoạt động tập trung** — tất cả chạy ổn định qua Windows Service với mức tiêu thụ tài nguyên cực thấp khi thu nhỏ xuống khay hệ thống.
 
-> **Phiên bản hiện tại: `v1.9.1`** — Giao diện **13 phân mục**, Schema cấu hình `v19`, **275 bài kiểm thử tự động**, biểu tượng ứng dụng hiện đại mới, mục **Nhật ký hoạt động (Activity Logs)** ngay dưới Giám sát kết nối trong nhóm Công cụ, làm mới trang **Thông tin ứng dụng** kèm cửa sổ **Donate VietQR 5 mốc**, **bộ chuyển 5 chế độ vận hành** trên bảng điều khiển mini dưới taskbar, gói tối ưu hiệu năng **P0–P2** và bộ gia cố bảo mật `v1.8.8`.
+> **Phiên bản hiện tại: `v1.9.2`** — Giao diện **13 phân mục**, Schema cấu hình `v19`, **278 bài kiểm thử tự động**, biểu tượng ứng dụng hiện đại mới, mục **Nhật ký hoạt động (Activity Logs)** ngay dưới Giám sát kết nối trong nhóm Công cụ, làm mới trang **Thông tin ứng dụng** kèm cửa sổ **Donate VietQR 5 mốc**, sửa xung đột giả Port 53 với `svchost` (`0.0.0.0:53`), **bộ chuyển 5 chế độ vận hành** trên bảng điều khiển mini dưới taskbar, gói tối ưu hiệu năng **P0–P2** và bộ gia cố bảo mật `v1.8.8`.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-vi.png" alt="JustCryptDns Dashboard Tiếng Việt" width="100%" />
@@ -219,8 +219,8 @@ flowchart LR
 ## 📦 Cài đặt &amp; Sử dụng nhanh
 
 1. Truy cập trang **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** để tải về:
-   - **`JustCryptDns-1.9.1-win-x64-setup.exe`** *(Khuyên dùng)*: Trình cài đặt hoàn chỉnh kèm đăng ký dịch vụ nền `JustCryptDnsService` (tự khởi động cùng Windows, giữ DNS hoạt động ngay cả khi đóng UI).
-   - **`JustCryptDns-1.9.1-win-x64-portable.zip`**: Bản chạy trực tiếp không cần cài đặt (chứa tệp đánh dấu `portable.flag`, lưu toàn bộ cấu hình và log ngay trong thư mục ứng dụng).
+   - **`JustCryptDns-1.9.2-win-x64-setup.exe`** *(Khuyên dùng)*: Trình cài đặt hoàn chỉnh kèm đăng ký dịch vụ nền `JustCryptDnsService` (tự khởi động cùng Windows, giữ DNS hoạt động ngay cả khi đóng UI).
+   - **`JustCryptDns-1.9.2-win-x64-portable.zip`**: Bản chạy trực tiếp không cần cài đặt (chứa tệp đánh dấu `portable.flag`, lưu toàn bộ cấu hình và log ngay trong thư mục ứng dụng).
    - **`SHA256SUMS.txt`**: Mã băm SHA-256 dùng để xác minh toàn vẹn tệp tải về.
 2. **Yêu cầu hệ thống**: Windows 10 22H2 trở lên hoặc Windows 11 (x64). Bản phát hành chính thức đã đóng gói **self-contained (.NET 8)**, không cần cài thêm .NET Runtime trên máy người dùng.
 3. **Không thu thập dữ liệu (Zero Telemetry)**: Mọi phân tích, lọc và ghi nhật ký diễn ra hoàn toàn cục bộ trên máy của bạn.
@@ -242,7 +242,7 @@ dotnet test JustCryptDns.sln -c Release --no-build
 dotnet run --project src/JustCryptDns.App
 
 # Đóng gói đầy đủ bản phát hành win-x64 (self-contained, portable ZIP, setup.exe, SHA256SUMS.txt)
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -Version "1.9.1"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -Version "1.9.2"
 ```
 
 ---
@@ -281,7 +281,7 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 **JustCryptDns** is an advanced encrypted DNS, driverless DPI bypass, gaming latency optimization, and connection security suite for **Windows 10 (22H2+) and Windows 11 (x64)** built with C# / WPF on .NET 8. It runs cleanly via an independent `LocalSystem` Windows Service (`JustCryptDnsService`) with near-zero idle memory/CPU footprint when minimized to the system tray.
 
-> **Current Release: `v1.9.1`** — **13 UI sections**, versioned JSON schema `v19`, **275 automated tests**, refreshed rounded app icon, unified **Activity Logs** viewer under Tools (live Service/UI/Recovery log filtering, search, copy &amp; export), refreshed **About &amp; Architecture** window with offline 5-tier VietQR **Donate** dialog, 5-mode quick switcher in the taskbar Tray Control Center, P0–P2 performance optimizations, and `v1.8.8` security hardening.
+> **Current Release: `v1.9.2`** — **13 UI sections**, versioned JSON schema `v19`, **278 automated tests**, refreshed rounded app icon, unified **Activity Logs** viewer under Tools (live Service/UI/Recovery log filtering, search, copy &amp; export), refreshed **About &amp; Architecture** window with offline 5-tier VietQR **Donate** dialog, Port 53 wildcard `svchost` coexistence fix, 5-mode quick switcher in the taskbar Tray Control Center, P0–P2 performance optimizations, and `v1.8.8` security hardening.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-en.png" alt="JustCryptDns Dashboard English" width="100%" />
@@ -317,13 +317,13 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 ## Quick Start &amp; Building
 
-1. Download **`JustCryptDns-1.9.1-win-x64-setup.exe`** (recommended, installs `JustCryptDnsService`) or **`JustCryptDns-1.9.1-win-x64-portable.zip`** from **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** along with `SHA256SUMS.txt`.
+1. Download **`JustCryptDns-1.9.2-win-x64-setup.exe`** (recommended, installs `JustCryptDnsService`) or **`JustCryptDns-1.9.2-win-x64-portable.zip`** from **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** along with `SHA256SUMS.txt`.
 2. Both packages are self-contained (`win-x64`, Windows 10 22H2+ / Windows 11) and require no pre-installed .NET Runtime.
 
 ```powershell
 dotnet build JustCryptDns.sln -c Release
 dotnet test JustCryptDns.sln -c Release --no-build
-.\tools\Build-Release.ps1 -Version "1.9.1"
+.\tools\Build-Release.ps1 -Version "1.9.2"
 ```
 
 | Data | Installed Mode | Portable Mode (`portable.flag`) |
