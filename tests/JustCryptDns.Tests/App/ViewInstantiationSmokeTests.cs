@@ -81,8 +81,12 @@ public sealed class ViewInstantiationSmokeTests
 
                 var donateVm = new DonateViewModel();
                 var donateWindow = new DonateWindow(donateVm, appearance);
+                // Guard against WPF WindowChrome + SizeToContent infinite vertical resize / input freeze loop.
+                Assert.Equal(SizeToContent.Manual, donateWindow.SizeToContent);
+                Assert.InRange(donateWindow.Height, 500, 720);
+                Assert.NotEqual(ResizeMode.NoResize, donateWindow.ResizeMode);
                 var donateContent = Assert.IsAssignableFrom<UIElement>(donateWindow.Content);
-                donateContent.Measure(new Size(660, 620));
+                donateContent.Measure(new Size(680, 610));
                 Assert.True(donateContent.DesiredSize.Height > 0);
             }
             catch (Exception ex)

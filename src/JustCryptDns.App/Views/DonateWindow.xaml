@@ -9,8 +9,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DonateViewModel}"
         Title="{l:Loc Donate_WindowTitle}"
-        Width="660" SizeToContent="Height"
-        ResizeMode="NoResize"
+        Width="680" Height="610" MinWidth="620" MinHeight="540"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource Brush.WindowBackground}"
         Foreground="{DynamicResource Brush.TextPrimary}"
@@ -20,7 +19,7 @@
         Icon="pack://application:,,,/JustCryptDns;component/Resources/AppIcon.ico">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="46" ResizeBorderThickness="0" GlassFrameThickness="0"
+        <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0"
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
@@ -36,7 +35,7 @@
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Height" Value="54" />
+            <Setter Property="Height" Value="52" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -75,7 +74,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="46" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
                 <!-- Title bar -->
@@ -97,19 +96,20 @@
                 </Grid>
 
                 <!-- Body -->
-                <StackPanel Grid.Row="1" Margin="24,8,24,24">
-                    <TextBlock Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_Subtitle}" Margin="0,0,0,16" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="24,8,24,22">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{l:Loc Donate_Subtitle}" Margin="0,0,0,14" />
 
                     <!-- Top 2-column area: 5 tier cards on the left, dynamic QR card on the right -->
-                    <Grid>
+                    <Grid Height="296">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="18" />
-                            <ColumnDefinition Width="232" />
+                            <ColumnDefinition Width="222" />
                         </Grid.ColumnDefinitions>
 
                         <!-- Left: 5 selectable donate tiers -->
-                        <ItemsControl Grid.Column="0" ItemsSource="{Binding Tiers}" VerticalAlignment="Center">
+                        <ItemsControl Grid.Column="0" ItemsSource="{Binding Tiers}" VerticalAlignment="Top">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:DonateTierItem}">
                                     <Button Style="{StaticResource DonateTierButton}"
@@ -205,14 +205,11 @@
 
                         <!-- Right: Dynamic VietQR image card matching the selected tier -->
                         <Border Grid.Column="2" Background="#FFFFFFFF" BorderBrush="{DynamicResource Brush.CardBorder}"
-                                BorderThickness="1" CornerRadius="16" Padding="8" VerticalAlignment="Stretch"
-                                Margin="0,0,0,8">
-                            <Grid>
-                                <Image Source="{Binding SelectedTier.QrPackUri}"
-                                       Stretch="Uniform"
-                                       RenderOptions.BitmapScalingMode="HighQuality"
-                                       SnapsToDevicePixels="True" />
-                            </Grid>
+                                BorderThickness="1" CornerRadius="16" Padding="8" Height="292" VerticalAlignment="Top">
+                            <Image Source="{Binding SelectedTier.QrPackUri}"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   SnapsToDevicePixels="True" />
                         </Border>
                     </Grid>
 
@@ -286,6 +283,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                </ScrollViewer>
             </Grid>
         </Grid>
     </Border>
