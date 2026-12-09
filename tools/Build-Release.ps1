@@ -5,7 +5,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.8.9",
+    [string]$Version = "1.9.0",
     [switch]$SkipTests
 )
 

@@ -26,6 +26,7 @@ public sealed class PageFactory : IPageFactory
         PageKeys.Diagnostics => _services.GetRequiredService<DiagnosticsViewModel>(),
         PageKeys.Monitor => _services.GetRequiredService<LiveMonitorViewModel>(),
         PageKeys.Connections => _services.GetRequiredService<ConnectionMonitorViewModel>(),
+        PageKeys.ActivityLogs => _services.GetRequiredService<ActivityLogsViewModel>(),
         _ => throw new ArgumentOutOfRangeException(nameof(pageKey), pageKey, "Unknown page."),
     };
 }

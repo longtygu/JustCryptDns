@@ -1918,7 +1918,7 @@
     <value>Tác giả &amp; Phát triển</value>
   </data>
   <data name="About_BioDesc" xml:space="preserve">
-    <value>JustCryptDns được xây dựng bằng C# / .NET 8 và WPF nhằm kết hợp phân giải DNS mã hóa độ trễ thấp với vượt tường lửa DPI cục bộ nhẹ nhàng — vừa chơi game mượt mà không bị tăng ping VPN, vừa truy cập trọn vẹn các trang web bị chặn.</value>
+    <value>JustCryptDns được xây dựng bằng C# / .NET 8 và WPF nhằm hợp nhất phân giải DNS mã hóa độ trễ thấp (DoH / DoT / DNSCrypt v2), vượt chặn DPI không cần kernel driver, bộ chuyển 5 chế độ thông minh, Lá chắn Windows Firewall và nhật ký hoạt động toàn hệ thống — chạy bền bỉ qua Windows Service siêu nhẹ.</value>
   </data>
   <data name="About_Btn_GitHub" xml:space="preserve">
     <value>Mở Repo GitHub</value>
@@ -1933,19 +1933,30 @@
     <value>Kiểm tra cập nhật</value>
   </data>
   <data name="About_Highlights_Title" xml:space="preserve">
-    <value>Mục tiêu thiết kế</value>
+    <value>Mục tiêu thiết kế &amp; Điểm nổi bật</value>
   </data>
   <data name="About_Highlights_Body" xml:space="preserve">
-    <value>• Riêng tư tuyệt đối trên máy cá nhân: không thu thập dữ liệu người dùng, không telemetry ngầm.
-• Kiến trúc kép: DNS mã hóa (DoH / DoT / DoQ / DNSCrypt) + Vượt DPI &amp; Split-Tunnel thông minh.
-• Tối ưu cho chơi game: lưu lượng UDP game đi thẳng đường truyền gốc, chỉ xử lý DNS và kết nối web bị chặn.
-• An toàn hệ thống: sao lưu DNS &amp; proxy có xác thực SHA-256, tự khôi phục khi tắt máy và RunOnce khi sập nguồn.</value>
+    <value>• Riêng tư tuyệt đối trên máy cá nhân: không thu thập dữ liệu, không telemetry ngầm — mọi thao tác lọc DNS, giám sát kết nối và nhật ký đều lưu cục bộ.
+• 5 chế độ vận hành thông minh: chuyển tức thì giữa Tốc độ cao, Chế độ Game, Cân bằng, Tự động và Bảo mật ngay trên Dashboard lẫn Bảng điều khiển mini dưới Taskbar.
+• Không cần kernel driver &amp; an toàn Anti-Cheat: phân mảnh TLS ClientHello thuần C# kết hợp Auto-PAC giữ 100% lưu lượng game UDP đi thẳng đường truyền gốc.
+• Bảo mật đa lớp: ghim nguồn GitHub Updater kèm kiểm tra SHA-256 &amp; Zip-Slip bắt buộc, chặn SSRF/DNS Rebinding trên Proxy &amp; PAC, bảo vệ Named Pipe IPC fail-closed và xác thực chủ sở hữu NTFS.
+• Tối ưu hiệu năng P0–P2: chuyển tiếp socket burst 64 KB, 1 lần parse DNS/truy vấn, gộp blocklist bằng FrozenDictionary, bật TieredPGO &amp; đồ họa Dashboard thuần GPU.</value>
+  </data>
+  <data name="About_RecentUpdates_Title" xml:space="preserve">
+    <value>Có gì mới gần đây (v1.8.6 – v1.9.0)</value>
+  </data>
+  <data name="About_RecentUpdates_Body" xml:space="preserve">
+    <value>• v1.9.0 — Cập nhật biểu tượng ứng dụng hiện đại mới, làm mới trang Thông tin ứng dụng và bổ sung mục Nhật ký hoạt động (Activity Logs) ngay dưới Giám sát kết nối giúp theo dõi toàn bộ log Dịch vụ nền, Giao diện &amp; Khôi phục theo thời gian thực (lọc nguồn/mức độ, tìm kiếm, sao chép &amp; xuất tệp).
+• v1.8.9 — Bổ sung thanh chuyển 5 chế độ vận hành vào Bảng điều khiển mini dưới Taskbar và triển khai gói tối ưu hiệu năng P0–P2 (burst relay 64 KB giảm mạnh Kernel CPU, FrozenDictionary blocklist, 1 lần parse DNS cache, gộp IPC tăng dần, TieredPGO &amp; loại bỏ DropShadowEffect shader động).
+• v1.8.8 — Gia cố bảo mật toàn diện: ghim repo GitHub Updater + bắt buộc SHA-256 &amp; chống Zip-Slip, chặn SSRF/loopback/IMDS/DNS Rebinding trên Proxy &amp; PAC, chống chiếm Named Pipe fail-closed &amp; chặn Low-Integrity, xác thực chủ sở hữu NTFS cho dns-backup.json và đối chiếu RFC 5452.
+• v1.8.7 — Tự động kiểm tra UDP+TCP và chọn cổng trống dự phòng (15354+) cho dnscrypt-proxy để tránh xung đột cổng 5354 (Bonjour/mDNS), cô lập cấu hình theo PID.
+• v1.8.6 — Khắc phục mở cửa sổ từ khay hệ thống khi StartMinimized và tự động vá DNS adapter Windows khi bị trôi.</value>
   </data>
   <data name="About_Arch_Title" xml:space="preserve">
     <value>Cơ chế &amp; Nguyên lý hoạt động</value>
   </data>
   <data name="About_Arch_Subtitle" xml:space="preserve">
-    <value>Chi tiết cách JustCryptDns xử lý truy vấn DNS mã hóa và vượt lọc gói tin DPI trực tiếp trên Windows.</value>
+    <value>Chi tiết cách JustCryptDns xử lý DNS mã hóa, vượt lọc DPI không driver, bảo mật đa lớp và đồng bộ dịch vụ nền trên Windows.</value>
   </data>
   <data name="About_Arch_FlowLabel" xml:space="preserve">
     <value>LUỒNG XỬ LÝ DỮ LIỆU TỪ ĐẦU ĐẾN CUỐI</value>
@@ -1954,37 +1965,37 @@
     <value>1. Ứng dụng / Trình duyệt</value>
   </data>
   <data name="About_Flow_Step2" xml:space="preserve">
-    <value>2. Proxy DNS cục bộ (127.0.0.2:53)</value>
+    <value>2. Proxy DNS cục bộ (127.0.0.1 / .2:53)</value>
   </data>
   <data name="About_Flow_Step3" xml:space="preserve">
-    <value>3. DoH / DoT / DoQ + Cache RAM</value>
+    <value>3. Lọc Frozen + Cache TTL + DoH/DoT/DNSCrypt</value>
   </data>
   <data name="About_Flow_Step4" xml:space="preserve">
-    <value>4. Smart DPI Split-Tunnel PAC</value>
+    <value>4. DPI Burst Proxy 64KB + Lá chắn Firewall</value>
   </data>
   <data name="About_Arch_Pillar1_Title" xml:space="preserve">
-    <value>1. Proxy DNS mã hóa cục bộ (Định tuyến, Lọc &amp; Cache RAM)</value>
+    <value>1. Proxy DNS mã hóa 1 lần parse, Lọc FrozenDictionary &amp; Cache thông minh</value>
   </data>
   <data name="About_Arch_Pillar1_Body" xml:space="preserve">
-    <value>Windows chuyển truy vấn tên miền về bộ lắng nghe UDP/TCP nội bộ của JustCryptDns (127.0.0.1 hoặc tự động chuyển sang 127.0.0.2 nếu cổng 53 đã có tiến trình khác dùng). Truy vấn sẽ đi qua bộ lọc chặn quảng cáo/theo dõi, kiểm tra bộ nhớ đệm RAM siêu nhanh theo TTL, hoặc định tuyến ra các máy chủ DoH, DoT, DoQ, DNSCrypt để tránh nhà mạng đầu độc DNS.</value>
+    <value>Windows định tuyến truy vấn tên miền về bộ lắng nghe UDP/TCP cục bộ (127.0.0.1:53 hoặc tự chuyển 127.0.0.2:53 khi trùng cổng, kèm tùy chọn ::1). Mỗi gói tin chỉ parse đúng 1 lần, kiểm tra bảng blocklist FrozenDictionary hợp nhất và Local Rewrites, trả về dưới 1 ms từ Cache TTL / Serve-Stale / Prefetch hoặc chuyển tiếp mã hóa qua DoH, DoT, DNSCrypt v2 (tự chọn cổng trống 15354+ tránh xung đột).</value>
   </data>
   <data name="About_Arch_Pillar2_Title" xml:space="preserve">
-    <value>2. Vượt tường lửa DPI toàn web &amp; Tự phục hồi 4 tầng</value>
+    <value>2. Vượt tường lửa DPI Burst 64 KB không driver, Auto-PAC &amp; Tự phục hồi 4 tầng</value>
   </data>
   <data name="About_Arch_Pillar2_Body" xml:space="preserve">
-    <value>Nhiều nhà mạng dùng thiết bị DPI soi trường SNI của gói TLS ClientHello hoặc bắn gói RST làm treo trang ngay cả khi đã đổi DNS. Thay vì ép toàn bộ máy chạy qua VPN chậm, JustCryptDns kích hoạt script PAC cục bộ kết hợp relay SOCKS5/HTTP chia nhỏ bản ghi ClientHello (RecordChunkSplit / OOB Desync). Khi một tên miền bị treo, cơ chế tự học 4 tầng tự đổi chiến thuật hiệu quả nhất và lưu lại cho lần sau.</value>
+    <value>Thay vì cài kernel driver hay ép toàn máy qua VPN chậm, JustCryptDns chạy máy chủ PAC cục bộ (127.0.0.1:10809, chống DNS Rebinding) kết hợp proxy HTTP/SOCKS5 thuần C# (127.0.0.1:10808) có lớp chặn SSRF/loopback/IMDS và vòng chuyển tiếp burst 64 KB tiết kiệm syscall. Proxy chia nhỏ bản ghi TLS ClientHello để vượt soi SNI và tự học chiến thuật tối ưu cho từng tên miền.</value>
   </data>
   <data name="About_Arch_Pillar3_Title" xml:space="preserve">
-    <value>3. Chế độ Game &amp; Tự động chuyển dự phòng</value>
+    <value>3. Bộ chuyển 5 chế độ, Gaming Engine &amp; Lá chắn Giám sát kết nối</value>
   </data>
   <data name="About_Arch_Pillar3_Body" xml:space="preserve">
-    <value>Lưu lượng game UDP không bị đẩy qua proxy nên giữ nguyên ping thấp và tốc độ tải tối đa, đồng thời giảm tần suất polling nền khi vào game. Bộ chấm điểm sức khỏe liên tục đo độ trễ và độ ổn định của resolver chính để tự chuyển sang resolver phụ khi có sự cố mạng.</value>
+    <value>Chuyển đổi tức thì 5 chế độ (Tốc độ cao, Game, Cân bằng, Tự động, Bảo mật) từ Dashboard hoặc Bảng điều khiển mini dưới Taskbar. Lưu lượng game UDP đi thẳng 100% cùng ghim resolver ổn định; Giám sát kết nối đọc trực tiếp bảng socket Win32, xác minh chữ ký số Authenticode, khóa rò rỉ DNS / Khóa mạng khẩn cấp qua Windows Firewall và ghi nhận đầy đủ nhật ký trong mục Nhật ký hoạt động.</value>
   </data>
   <data name="About_Arch_Pillar4_Title" xml:space="preserve">
-    <value>4. An toàn mạng, Khôi phục khi tắt máy &amp; Sau mất điện</value>
+    <value>4. Windows Service bảo mật cao, IPC gia cố &amp; An toàn hệ thống 6 bước</value>
   </data>
   <data name="About_Arch_Pillar4_Body" xml:space="preserve">
-    <value>Trước khi thay đổi DNS card mạng hay WinINet Proxy, app luôn sao lưu nguyên trạng bằng mã băm SHA-256 và kiểm tra kết nối thực tế. Khi người dùng thoát app hoặc tắt/khởi động lại Windows (OnSessionEnding), DNS và proxy gốc được trả về ngay lập tức; nếu máy mất điện đột ngột, mục HKCU RunOnce (--recover-and-exit) tự động dọn sạch cấu hình kẹt khi Windows mở lại.</value>
+    <value>JustCryptDnsService (LocalSystem) giữ DNS và Bypass hoạt động liên tục ngay cả khi đóng giao diện, giao tiếp qua Named Pipe có ACL nghiêm ngặt, kiểm tra đường dẫn tiến trình và mức tin cậy Medium Integrity. Mọi thay đổi DNS/Proxy đều có sao lưu kiểm chứng SHA-256 &amp; chủ sở hữu NTFS, tự rollback nếu lỗi mạng, nhường VPN, tạm dừng Captive Portal, tự vá trôi DNS và tự khôi phục qua HKCU RunOnce (--recover-and-exit) sau mất điện.</value>
   </data>
   <data name="BugReport_Title" xml:space="preserve">
     <value>Gửi báo lỗi cho tác giả</value>
@@ -3443,6 +3454,102 @@
   </data>
   <data name="TrayPopup_Mode_Security" xml:space="preserve">
     <value>Bảo mật</value>
+  </data>
+  <data name="Nav_ActivityLogs" xml:space="preserve">
+    <value>Nhật ký hoạt động</value>
+  </data>
+  <data name="Page_ActivityLogs_Subtitle" xml:space="preserve">
+    <value>Theo dõi tập trung toàn bộ nhật ký hoạt động của Dịch vụ nền, Giao diện và Khôi phục hệ thống.</value>
+  </data>
+  <data name="ActivityLog_AutoRefresh" xml:space="preserve">
+    <value>Tự động cập nhật (2s)</value>
+  </data>
+  <data name="ActivityLog_Refresh" xml:space="preserve">
+    <value>Làm mới</value>
+  </data>
+  <data name="ActivityLog_Copy" xml:space="preserve">
+    <value>Sao chép</value>
+  </data>
+  <data name="ActivityLog_Export" xml:space="preserve">
+    <value>Xuất tệp</value>
+  </data>
+  <data name="ActivityLog_OpenFolder" xml:space="preserve">
+    <value>Mở thư mục</value>
+  </data>
+  <data name="ActivityLog_CleanOld" xml:space="preserve">
+    <value>Dọn log cũ</value>
+  </data>
+  <data name="ActivityLog_Metric_Total" xml:space="preserve">
+    <value>TỔNG BẢN GHI</value>
+  </data>
+  <data name="ActivityLog_Metric_Visible" xml:space="preserve">
+    <value>ĐANG HIỂN THỊ</value>
+  </data>
+  <data name="ActivityLog_Metric_Warnings" xml:space="preserve">
+    <value>CẢNH BÁO</value>
+  </data>
+  <data name="ActivityLog_Metric_Errors" xml:space="preserve">
+    <value>LỖI</value>
+  </data>
+  <data name="ActivityLog_Metric_Files" xml:space="preserve">
+    <value>TỆP NHẬT KÝ</value>
+  </data>
+  <data name="ActivityLog_Source_All" xml:space="preserve">
+    <value>Tất cả nguồn</value>
+  </data>
+  <data name="ActivityLog_Source_Service" xml:space="preserve">
+    <value>Dịch vụ nền</value>
+  </data>
+  <data name="ActivityLog_Source_Ui" xml:space="preserve">
+    <value>Giao diện UI</value>
+  </data>
+  <data name="ActivityLog_Source_Recovery" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
+  <data name="ActivityLog_Level_All" xml:space="preserve">
+    <value>Mọi mức độ</value>
+  </data>
+  <data name="ActivityLog_Level_Info" xml:space="preserve">
+    <value>Thông tin</value>
+  </data>
+  <data name="ActivityLog_Level_Warning" xml:space="preserve">
+    <value>Cảnh báo</value>
+  </data>
+  <data name="ActivityLog_Level_Error" xml:space="preserve">
+    <value>Lỗi</value>
+  </data>
+  <data name="ActivityLog_Level_Debug" xml:space="preserve">
+    <value>Gỡ lỗi</value>
+  </data>
+  <data name="ActivityLog_SearchPlaceholder" xml:space="preserve">
+    <value>Tìm trong nhật ký (thành phần, tên miền, cổng, lỗi)...</value>
+  </data>
+  <data name="ActivityLog_Col_Time" xml:space="preserve">
+    <value>THỜI GIAN</value>
+  </data>
+  <data name="ActivityLog_Col_Source" xml:space="preserve">
+    <value>NGUỒN</value>
+  </data>
+  <data name="ActivityLog_Col_Level" xml:space="preserve">
+    <value>MỨC ĐỘ</value>
+  </data>
+  <data name="ActivityLog_Col_Component" xml:space="preserve">
+    <value>THÀNH PHẦN</value>
+  </data>
+  <data name="ActivityLog_Col_Message" xml:space="preserve">
+    <value>NỘI DUNG</value>
+  </data>
+  <data name="ActivityLog_Empty" xml:space="preserve">
+    <value>Chưa có bản ghi nhật ký nào khớp bộ lọc.</value>
+  </data>
+  <data name="ActivityLog_CopiedFeedback" xml:space="preserve">
+    <value>Đã sao chép {0} dòng nhật ký vào clipboard.</value>
+  </data>
+  <data name="ActivityLog_ExportedFeedback" xml:space="preserve">
+    <value>Đã xuất {0} dòng nhật ký tới {1}.</value>
+  </data>
+  <data name="ActivityLog_CleanedFeedback" xml:space="preserve">
+    <value>Đã dọn {0} tệp nhật ký cũ. Các tệp đang ghi vẫn được giữ an toàn.</value>
   </data>
   <data name="TrafficWarn_DeferredToVpn" xml:space="preserve">
     <value>Phát hiện kết nối VPN ({0}) — tự động nhường quyền cấu hình DNS adapter để không xung đột định tuyến VPN.</value>

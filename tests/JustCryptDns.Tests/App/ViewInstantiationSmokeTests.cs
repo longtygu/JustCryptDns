@@ -58,11 +58,12 @@ public sealed class ViewInstantiationSmokeTests
                     new DiagnosticsView(),
                     new LiveMonitorView(),
                     new ConnectionMonitorView(),
+                    new ActivityLogsView(),
                     new SettingsView(),
                     new AppearanceView(),
                 ];
 
-                Assert.Equal(12, views.Length);
+                Assert.Equal(13, views.Length);
                 foreach (var view in views)
                 {
                     view.Measure(new Size(1000, 900));

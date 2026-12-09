@@ -1,4 +1,8 @@
-# JustCryptDns
+<p align="center">
+  <img src="docs/app-icon.png" alt="JustCryptDns" width="112" height="112" />
+</p>
+
+<h1 align="center">JustCryptDns</h1>
 
 <p align="center">
   <strong>Bảo mật DNS mã hóa, Vượt chặn DPI không cần kernel driver, Tối ưu Gaming &amp; Lá chắn kết nối Windows</strong><br>
@@ -6,10 +10,10 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/Version-v1.8.9-4F8CFF?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/Version-v1.9.0-4F8CFF?style=flat-square" />
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%2010%2022H2%20%2F%2011%20x64-0EA5E9?style=flat-square" />
   <img alt="Runtime" src="https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=flat-square" />
-  <img alt="Tests" src="https://img.shields.io/badge/Tests-272%20Passing-22C55E?style=flat-square" />
+  <img alt="Tests" src="https://img.shields.io/badge/Tests-274%20Passing-22C55E?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" />
 </p>
 
@@ -27,9 +31,9 @@
 <a id="justcryptdns-tiếng-việt"></a>
 # JustCryptDns [ TIẾNG VIỆT ]
 
-**JustCryptDns** là bộ công cụ bảo mật mạng và DNS mã hóa thế hệ mới viết bằng C# / WPF (.NET 8) dành riêng cho **Windows 10 (22H2+) và Windows 11 x64**. Ứng dụng kết hợp **Proxy DNS cục bộ (DoH / DoT / DNSCrypt v2)**, **Vượt chặn DPI thuần C# không cần kernel driver** (an toàn với Anti-Cheat), **Chuyển đổi 5 chế độ vận hành thông minh**, **Tối ưu độ trễ chơi game**, và **Giám sát kết nối kèm Lá chắn Windows Firewall** — tất cả chạy ổn định qua Windows Service với mức tiêu thụ tài nguyên cực thấp khi thu nhỏ xuống khay hệ thống.
+**JustCryptDns** là bộ công cụ bảo mật mạng và DNS mã hóa thế hệ mới viết bằng C# / WPF (.NET 8) dành riêng cho **Windows 10 (22H2+) và Windows 11 x64**. Ứng dụng kết hợp **Proxy DNS cục bộ (DoH / DoT / DNSCrypt v2)**, **Vượt chặn DPI thuần C# không cần kernel driver** (an toàn với Anti-Cheat), **Chuyển đổi 5 chế độ vận hành thông minh**, **Tối ưu độ trễ chơi game**, **Giám sát kết nối kèm Lá chắn Windows Firewall** và **Nhật ký hoạt động tập trung** — tất cả chạy ổn định qua Windows Service với mức tiêu thụ tài nguyên cực thấp khi thu nhỏ xuống khay hệ thống.
 
-> **Phiên bản hiện tại: `v1.8.9`** — Giao diện 12 phân mục, Schema cấu hình `v19`, **272/272 bài kiểm thử tự động đạt chuẩn**, bổ sung **bộ chuyển 5 chế độ vận hành** ngay trên bảng điều khiển mini dưới taskbar, tối ưu toàn diện hiệu năng P0–P2 (burst relay `64 KB` giảm ~50% Kernel syscall trên DPI proxy, `FrozenDictionary` blocklist, 1 lần parse DNS/truy vấn, `TieredPGO` + `GC.ConserveMemory`, render Dashboard thuần GPU không shader `DropShadowEffect` động) cùng bộ gia cố bảo mật `v1.8.8`.
+> **Phiên bản hiện tại: `v1.9.0`** — Giao diện **13 phân mục**, Schema cấu hình `v19`, **274/274 bài kiểm thử tự động đạt chuẩn**, biểu tượng ứng dụng hiện đại mới, mục **Nhật ký hoạt động (Activity Logs)** ngay dưới Giám sát kết nối trong nhóm Công cụ, làm mới trang **Thông tin ứng dụng**, **bộ chuyển 5 chế độ vận hành** trên bảng điều khiển mini dưới taskbar, gói tối ưu hiệu năng **P0–P2** và bộ gia cố bảo mật `v1.8.8`.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-vi.png" alt="JustCryptDns Dashboard Tiếng Việt" width="100%" />
@@ -215,8 +219,8 @@ flowchart LR
 ## 📦 Cài đặt &amp; Sử dụng nhanh
 
 1. Truy cập trang **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** để tải về:
-   - **`JustCryptDns-1.8.9-win-x64-setup.exe`** *(Khuyên dùng)*: Trình cài đặt hoàn chỉnh kèm đăng ký dịch vụ nền `JustCryptDnsService` (tự khởi động cùng Windows, giữ DNS hoạt động ngay cả khi đóng UI).
-   - **`JustCryptDns-1.8.9-win-x64-portable.zip`**: Bản chạy trực tiếp không cần cài đặt (chứa tệp đánh dấu `portable.flag`, lưu toàn bộ cấu hình và log ngay trong thư mục ứng dụng).
+   - **`JustCryptDns-1.9.0-win-x64-setup.exe`** *(Khuyên dùng)*: Trình cài đặt hoàn chỉnh kèm đăng ký dịch vụ nền `JustCryptDnsService` (tự khởi động cùng Windows, giữ DNS hoạt động ngay cả khi đóng UI).
+   - **`JustCryptDns-1.9.0-win-x64-portable.zip`**: Bản chạy trực tiếp không cần cài đặt (chứa tệp đánh dấu `portable.flag`, lưu toàn bộ cấu hình và log ngay trong thư mục ứng dụng).
    - **`SHA256SUMS.txt`**: Mã băm SHA-256 dùng để xác minh toàn vẹn tệp tải về.
 2. **Yêu cầu hệ thống**: Windows 10 22H2 trở lên hoặc Windows 11 (x64). Bản phát hành chính thức đã đóng gói **self-contained (.NET 8)**, không cần cài thêm .NET Runtime trên máy người dùng.
 3. **Không thu thập dữ liệu (Zero Telemetry)**: Mọi phân tích, lọc và ghi nhật ký diễn ra hoàn toàn cục bộ trên máy của bạn.
@@ -231,14 +235,14 @@ Yêu cầu cho nhà phát triển: **.NET SDK 8.0+**, Windows 10/11 x64, và tù
 # Khôi phục và biên dịch chế độ Release
 dotnet build JustCryptDns.sln -c Release
 
-# Chạy toàn bộ 272 bài kiểm thử đơn vị & tích hợp (chạy offline)
+# Chạy toàn bộ 274 bài kiểm thử đơn vị & tích hợp (chạy offline)
 dotnet test JustCryptDns.sln -c Release --no-build
 
 # Chạy trực tiếp ứng dụng UI
 dotnet run --project src/JustCryptDns.App
 
 # Đóng gói đầy đủ bản phát hành win-x64 (self-contained, portable ZIP, setup.exe, SHA256SUMS.txt)
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -Version "1.8.9"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -Version "1.9.0"
 ```
 
 ---
@@ -252,8 +256,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1 -V
 | `src/JustCryptDns.Network` | Thông tin mạng, `BypassEngineService` (TLS fragment + Auto-PAC), Gaming Benchmark, Failover, Diagnostics, Connection Monitor &amp; Security Shield |
 | `src/JustCryptDns.Infrastructure` | Tích hợp Windows (DNS adapter, System Proxy, Firewall, ACL, Registry Run/RunOnce, Named Pipe IPC), GitHub Updater, JSON atomic storage, Serilog |
 | `src/JustCryptDns.Service` | Windows Service độc lập (`JustCryptDnsService`) chạy nền và tự đồng bộ trạng thái với UI |
-| `src/JustCryptDns.App` | Giao diện WPF hiện đại (MVVM / `CommunityToolkit.Mvvm`), 12 trang chức năng, Tray Control Center, Command Palette, song ngữ `en`/`vi` |
-| `tests/JustCryptDns.Tests` | Bộ kiểm thử xUnit (272 tests bao phủ DNS, Bypass, Service IPC, Tray/Window lifecycle, Performance &amp; Security Hardening) |
+| `src/JustCryptDns.App` | Giao diện WPF hiện đại (MVVM / `CommunityToolkit.Mvvm`), 13 trang chức năng (gồm Nhật ký hoạt động), Tray Control Center, Command Palette, song ngữ `en`/`vi` |
+| `tests/JustCryptDns.Tests` | Bộ kiểm thử xUnit (274 tests bao phủ DNS, Bypass, Service IPC, Activity Logs, Tray/Window lifecycle, Performance &amp; Security Hardening) |
 | `tools/` &amp; `installer/` | Script đóng gói phát hành, tạo chuỗi tài nguyên `strings.tsv`, icon, chụp ảnh giao diện `DevSnapshot`, và cấu hình Inno Setup |
 
 **Vị trí lưu trữ dữ liệu:**
@@ -277,7 +281,7 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 **JustCryptDns** is an advanced encrypted DNS, driverless DPI bypass, gaming latency optimization, and connection security suite for **Windows 10 (22H2+) and Windows 11 (x64)** built with C# / WPF on .NET 8. It runs cleanly via an independent `LocalSystem` Windows Service (`JustCryptDnsService`) with near-zero idle memory/CPU footprint when minimized to the system tray.
 
-> **Current Release: `v1.8.9`** — 12 UI sections, versioned JSON schema `v19`, **272/272 automated tests passing**, 5-mode quick operation switcher in the taskbar Tray Control Center, P0–P2 runtime/proxy/DNS/WPF performance optimizations (`64 KB` burst relay with zero-alloc CTS reuse, single-parse DNS cache, `FrozenDictionary` blocklists, `TieredPGO` + `System.GC.ConserveMemory`, shader-free GPU Dashboard halos), and `v1.8.8` security hardening.
+> **Current Release: `v1.9.0`** — **13 UI sections**, versioned JSON schema `v19`, **274/274 automated tests passing**, refreshed rounded app icon, unified **Activity Logs** viewer under Tools (live Service/UI/Recovery log filtering, search, copy &amp; export), refreshed **About &amp; Architecture** window, 5-mode quick switcher in the taskbar Tray Control Center, P0–P2 performance optimizations, and `v1.8.8` security hardening.
 
 <p align="center">
   <img src="docs/screenshots/dashboard-en.png" alt="JustCryptDns Dashboard English" width="100%" />
@@ -285,6 +289,7 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 ## Core Capabilities
 
+- **Unified Activity Logs Viewer (`v1.9.0`)**: Located under **Tools** right below **Connection Monitor** — streams live Serilog activity from `Service`, `Desktop UI`, and `Recovery` logs with source/level chips, instant keyword search, virtualized rendering, 2-second auto-refresh (0% idle CPU when inactive), clipboard copy, file export, and safe old-log cleanup.
 - **5-Mode Operation Switcher (Dashboard &amp; Tray Mini Control Center, `v1.8.9`)**: Instant switching between **High Speed**, **Gaming Mode**, **Balanced**, **Auto**, and **Security** modes directly from the Dashboard or the compact taskbar Tray Control Center flyout, with per-mode customization and context rules.
 - **P0–P2 Engine &amp; UI Performance Optimizations (`v1.8.9`)**: `64 KB` burst socket relay eliminating double `WSARecv` syscalls & per-chunk `CancellationTokenSource` allocations, single-syscall HTTP CONNECT header parsing, single-parse DNS cache with `PriorityQueue` eviction, unified `FrozenDictionary` blocklist lookup, `ArrayPool` UDP receive, coalesced incremental IPC polling, `TieredPGO` + `System.GC.ConserveMemory`, and shader-free GPU-composited Dashboard halos.
 - **Multi-Protocol Encrypted DNS Engine**: Local DNS proxy (`127.0.0.1` / `127.0.0.2:53`, optional IPv6 `::1`) supporting **DoH (RFC 8484)**, **DoT (RFC 7858)**, **DNSCrypt v2 (`dnscrypt-proxy`)**, and **UDP/TCP**, complete with DNS loop guard (`DnsLoopGuard`) and port conflict detection.
@@ -300,7 +305,7 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 ## Tech Stack &amp; Architecture Overview
 
-- **Core Platform &amp; UI**: `.NET 8.0` (`net8.0` / `net8.0-windows`) with Tiered PGO, WPF + MVVM (`CommunityToolkit.Mvvm 8.4.0`), `Microsoft.Extensions.DependencyInjection 8.0.1`, `Microsoft.Extensions.Hosting.WindowsServices 8.0.1`, `System.Text.Json` (versioned schema `v19`), `Serilog 4.2.0` (`Serilog.Sinks.File 6.0.0`), `xUnit 2.9.2` (`272` automated tests), and Inno Setup 6 (`win-x64` self-contained).
+- **Core Platform &amp; UI**: `.NET 8.0` (`net8.0` / `net8.0-windows`) with Tiered PGO, WPF + MVVM (`CommunityToolkit.Mvvm 8.4.0`), `Microsoft.Extensions.DependencyInjection 8.0.1`, `Microsoft.Extensions.Hosting.WindowsServices 8.0.1`, `System.Text.Json` (versioned schema `v19`), `Serilog 4.2.0` (`Serilog.Sinks.File 6.0.0`), `xUnit 2.9.2` (`274` automated tests), and Inno Setup 6 (`win-x64` self-contained).
 - **Win32 &amp; Network Stack**: ACL-secured Named Pipe IPC (`JustCryptDns.Ipc.v1`), raw DNS wire parsing, DoH (RFC 8484), DoT (RFC 7858), `dnscrypt-proxy` management with Job Object child cleanup (`kernel32.dll`), driverless user-mode TLS ClientHello fragmentation + Auto-PAC (`wininet.dll`), live connection inspection (`iphlpapi.dll` + `wintrust.dll`), Windows Firewall integration, and DWM Backdrop interop (`dwmapi.dll`).
 - **How It Works (Runtime Flow)**:
   1. **Unified Service + UI**: `JustCryptDnsService` (`LocalSystem`) hosts the DNS proxy, DPI bypass proxy, and Firewall policies persistently, while `JustCryptDns.exe` attaches over `JustCryptDns.Ipc.v1`, defers `MainWindow` allocation when `StartMinimized` is enabled, and trims idle memory automatically (or runs standalone in Portable mode).
@@ -312,13 +317,13 @@ Xem thêm: [Hướng dẫn sử dụng](docs/USER_GUIDE.md) • [Xử lý sự c
 
 ## Quick Start &amp; Building
 
-1. Download **`JustCryptDns-1.8.9-win-x64-setup.exe`** (recommended, installs `JustCryptDnsService`) or **`JustCryptDns-1.8.9-win-x64-portable.zip`** from **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** along with `SHA256SUMS.txt`.
+1. Download **`JustCryptDns-1.9.0-win-x64-setup.exe`** (recommended, installs `JustCryptDnsService`) or **`JustCryptDns-1.9.0-win-x64-portable.zip`** from **[GitHub Releases](https://github.com/longtygu/JustCryptDns/releases/latest)** along with `SHA256SUMS.txt`.
 2. Both packages are self-contained (`win-x64`, Windows 10 22H2+ / Windows 11) and require no pre-installed .NET Runtime.
 
 ```powershell
 dotnet build JustCryptDns.sln -c Release
 dotnet test JustCryptDns.sln -c Release --no-build
-.\tools\Build-Release.ps1 -Version "1.8.9"
+.\tools\Build-Release.ps1 -Version "1.9.0"
 ```
 
 | Data | Installed Mode | Portable Mode (`portable.flag`) |

@@ -113,6 +113,7 @@ public static class ServiceRegistration
         services.AddTransient<DiagnosticsViewModel>();
         services.AddTransient<LiveMonitorViewModel>();
         services.AddTransient<ConnectionMonitorViewModel>();
+        services.AddTransient<ActivityLogsViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<AppearanceViewModel>();
 

@@ -1,0 +1,408 @@
+<UserControl x:Class="JustCryptDns.App.Views.ActivityLogsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:JustCryptDns.App.ViewModels"
+             xmlns:l="clr-namespace:JustCryptDns.App.Localization"
+             xmlns:controls="clr-namespace:JustCryptDns.App.Controls"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="820"
+             d:DataContext="{d:DesignInstance Type=vm:ActivityLogsViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="SectionCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Margin" Value="{DynamicResource Card.Gap}" />
+        </Style>
+
+        <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource Button.Subtle}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+            <Setter Property="FontSize" Value="{DynamicResource Font.Size.Small}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="32,4,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header & Actions -->
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource Text.PageTitle}" Text="{l:Loc Nav_ActivityLogs}" />
+                <TextBlock Style="{StaticResource Text.Subtitle}" Text="{l:Loc Page_ActivityLogs_Subtitle}" Margin="0,4,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox Style="{StaticResource Toggle.Switch}" IsChecked="{Binding IsAutoRefreshEnabled}"
+                          Content="{l:Loc ActivityLog_AutoRefresh}" Margin="0,0,12,0" />
+                <Button Command="{Binding RefreshCommand}" Style="{StaticResource Button.Primary}" Padding="12,6" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:Loc ActivityLog_Refresh}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding CopyFilteredCommand}" Style="{StaticResource Button.Subtle}" Padding="10,6" Margin="0,0,6,0"
+                        Content="{l:Loc ActivityLog_Copy}" />
+                <Button Command="{Binding ExportFilteredCommand}" Style="{StaticResource Button.Subtle}" Padding="10,6" Margin="0,0,6,0"
+                        Content="{l:Loc ActivityLog_Export}" />
+                <Button Command="{Binding OpenLogsFolderCommand}" Style="{StaticResource Button.Subtle}" Padding="10,6" Margin="0,0,6,0"
+                        Content="{l:Loc ActivityLog_OpenFolder}" />
+                <Button Command="{Binding CleanOldLogsCommand}" Style="{StaticResource Button.Subtle}" Padding="10,6"
+                        Content="{l:Loc ActivityLog_CleanOld}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Summary KPI Strip -->
+        <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0,0,0,12" Padding="16,12">
+            <UniformGrid Rows="1" Columns="5">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Metric_Total}" />
+                    <TextBlock Style="{StaticResource Text.Body}" FontWeight="SemiBold" Text="{Binding TotalEntriesCount, StringFormat={}{0:N0}}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Metric_Visible}" />
+                    <TextBlock Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" Text="{Binding VisibleEntriesCount, StringFormat={}{0:N0}}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Metric_Warnings}" />
+                    <TextBlock Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning}" Text="{Binding WarningCount, StringFormat={}{0:N0}}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Metric_Errors}" />
+                    <TextBlock Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}" Text="{Binding ErrorCount, StringFormat={}{0:N0}}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Metric_Files}" />
+                    <TextBlock Style="{StaticResource Text.Body}" FontWeight="SemiBold" Text="{Binding FilesSummaryText}" Margin="0,4,0,0" />
+                </StackPanel>
+            </UniformGrid>
+        </Border>
+
+        <!-- Feedback Banner -->
+        <Border Grid.Row="2" CornerRadius="8" Padding="12,8" Margin="0,0,0,10"
+                Background="{DynamicResource Brush.SuccessSubtle}" BorderBrush="{DynamicResource Brush.Success}" BorderThickness="1"
+                Visibility="{Binding FeedbackMessage, Converter={StaticResource NullToVisibility}}">
+            <TextBlock Style="{StaticResource Text.Body}" Text="{Binding FeedbackMessage}" />
+        </Border>
+
+        <!-- Filter & Search Bar -->
+        <Border Grid.Row="3" Style="{StaticResource SectionCard}" Margin="0,0,0,12" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="320" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Source Filter Chips -->
+                <WrapPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
+                    <Button Command="{Binding SelectSourceCommand}" CommandParameter="All" Content="{l:Loc ActivityLog_Source_All}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSourceAll}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectSourceCommand}" CommandParameter="Service" Content="{l:Loc ActivityLog_Source_Service}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSourceService}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectSourceCommand}" CommandParameter="UI" Content="{l:Loc ActivityLog_Source_Ui}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSourceUi}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectSourceCommand}" CommandParameter="Recovery" Content="{l:Loc ActivityLog_Source_Recovery}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSourceRecovery}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </WrapPanel>
+
+                <!-- Search Input -->
+                <Grid Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" Padding="30,6,10,6" />
+                    <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE721;" FontSize="13" Margin="10,0,0,0"
+                               HorizontalAlignment="Left" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Brush.TextTertiary}" IsHitTestVisible="False" />
+                    <TextBlock Text="{l:Loc ActivityLog_SearchPlaceholder}" Margin="32,0,10,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextTertiary}"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <!-- Level Filter Chips -->
+                <WrapPanel Grid.Row="1" Grid.Column="0" Margin="0,4,0,0" VerticalAlignment="Center">
+                    <Button Command="{Binding SelectLevelCommand}" CommandParameter="All" Content="{l:Loc ActivityLog_Level_All}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevelAll}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectLevelCommand}" CommandParameter="INF" Content="{l:Loc ActivityLog_Level_Info}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevelInfo}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectLevelCommand}" CommandParameter="WRN" Content="{l:Loc ActivityLog_Level_Warning}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevelWarning}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.WarningSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Warning}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectLevelCommand}" CommandParameter="ERR" Content="{l:Loc ActivityLog_Level_Error}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevelError}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.DangerSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Command="{Binding SelectLevelCommand}" CommandParameter="DBG" Content="{l:Loc ActivityLog_Level_Debug}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLevelDebug}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- Virtualized Activity Log List -->
+        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="0" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Column Headers -->
+                <Border Grid.Row="0" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1"
+                        Padding="14,9" CornerRadius="10,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="64" />
+                            <ColumnDefinition Width="62" />
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="34" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Col_Time}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Col_Source}" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Col_Level}" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Col_Component}" />
+                        <TextBlock Grid.Column="4" Style="{StaticResource Text.Label}" Text="{l:Loc ActivityLog_Col_Message}" />
+                    </Grid>
+                </Border>
+
+                <!-- Virtualized Entries -->
+                <ListBox Grid.Row="1" ItemsSource="{Binding FilteredEntries}"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.CanContentScroll="True"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="14,7" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}" />
+                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="RowBorder" Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Brush.SubtleHover}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ActivityLogEntry}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="64" />
+                                    <ColumnDefinition Width="62" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="34" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="{Binding TimeDisplay}" FontFamily="Consolas" FontSize="12"
+                                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top"
+                                           ToolTip="{Binding FileName}" />
+
+                                <Border Grid.Column="1" CornerRadius="4" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        Background="{DynamicResource Brush.ControlFill}" BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1">
+                                    <TextBlock Text="{Binding SourceShort}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Border>
+
+                                <Border Grid.Column="2" CornerRadius="4" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Level}" Value="WRN">
+                                                    <Setter Property="Background" Value="{DynamicResource Brush.WarningSubtle}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Level}" Value="ERR">
+                                                    <Setter Property="Background" Value="{DynamicResource Brush.DangerSubtle}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Level}" Value="FTL">
+                                                    <Setter Property="Background" Value="{DynamicResource Brush.DangerSubtle}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Level}" Value="DBG">
+                                                    <Setter Property="Background" Value="{DynamicResource Brush.ControlFill}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Level}" FontSize="10.5" FontWeight="Bold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="WRN">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="ERR">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="FTL">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="DBG">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.TextTertiary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+
+                                <TextBlock Grid.Column="3" Text="{Binding Component}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Brush.TextPrimary}" TextTrimming="CharacterEllipsis"
+                                           Margin="0,0,10,0" VerticalAlignment="Top" ToolTip="{Binding FullComponent}" />
+
+                                <TextBox Grid.Column="4" Style="{StaticResource TextBox.SelectableReadOnly}"
+                                         Text="{Binding Message, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                         VerticalAlignment="Top" Margin="0,0,6,0" />
+
+                                <Button Grid.Column="5" Style="{StaticResource Button.CopyInline}" VerticalAlignment="Top"
+                                        controls:CopyTextBehavior.CopyText="{Binding RawLine}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Empty State -->
+                <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
+                            Visibility="{Binding HasEntries, Converter={StaticResource InverseBoolToVisibility}}">
+                    <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE81C;" FontSize="30" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Brush.TextTertiary}" Margin="0,0,0,10" />
+                    <TextBlock Style="{StaticResource Text.Body}" Text="{l:Loc ActivityLog_Empty}"
+                               Foreground="{DynamicResource Brush.TextSecondary}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

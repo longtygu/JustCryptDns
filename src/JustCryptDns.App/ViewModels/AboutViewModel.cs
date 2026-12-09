@@ -93,7 +93,7 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
         Version = Assembly.GetEntryAssembly()
             ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion
-            ?.Split('+')[0] ?? "1.7.1";
+            ?.Split('+')[0] ?? "1.9.0";
         OperatingSystemName = WindowsVersion.DisplayName;
 
         AttachedImages.CollectionChanged += (_, _) =>
@@ -116,6 +116,8 @@ public sealed partial class AboutViewModel : ObservableObject, IDisposable
     public string FacebookUrl => BugReportBuilder.AuthorFacebookUrl;
 
     public string AvatarPackUri => "pack://application:,,,/JustCryptDns;component/Resources/AuthorAvatar.jpg";
+
+    public string AppLogoPackUri => "pack://application:,,,/JustCryptDns;component/Resources/AppLogo.png";
 
     public string Version { get; }
 

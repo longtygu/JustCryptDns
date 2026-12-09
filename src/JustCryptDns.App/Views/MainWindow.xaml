@@ -23,24 +23,12 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <!-- Vector logo: crisp at every DPI. -->
+        <!-- App icon logo: high-DPI rounded PNG matching AppIcon.ico. -->
         <DataTemplate x:Key="Logo">
-            <Grid Width="28" Height="28">
-                <Border CornerRadius="8">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Offset="0" Color="{DynamicResource Color.Accent}" />
-                            <GradientStop Offset="1" Color="#FF7B5CFF" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
-                <Viewbox Margin="5">
-                    <Canvas Width="24" Height="24">
-                        <Path Data="M12,2 L20,5 V11 C20,16 16.5,20.5 12,22 C7.5,20.5 4,16 4,11 V5 Z" Fill="#33FFFFFF" Stroke="White" StrokeThickness="1.8" StrokeLineJoin="Round" />
-                        <Path Data="M8.5,12 L11,14.5 L15.5,9.5" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                    </Canvas>
-                </Viewbox>
-            </Grid>
+            <Image Width="28" Height="28"
+                   Source="pack://application:,,,/JustCryptDns;component/Resources/AppLogo.png"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   SnapsToDevicePixels="True" />
         </DataTemplate>
 
         <DataTemplate x:Key="NavItemTemplate" DataType="{x:Type vm:NavItem}">

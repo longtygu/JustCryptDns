@@ -1918,7 +1918,7 @@
     <value>Author &amp; Maintainer</value>
   </data>
   <data name="About_BioDesc" xml:space="preserve">
-    <value>JustCryptDns is crafted in C# / .NET 8 and WPF to combine low-latency encrypted DNS resolution with lightweight client-side DPI bypass — keeping games responsive without routing all traffic through a slow VPN.</value>
+    <value>JustCryptDns is crafted in C# / .NET 8 and WPF to unite low-latency encrypted DNS (DoH / DoT / DNSCrypt v2), driverless DPI bypass, a 5-mode smart switcher, Windows Firewall connection security, and full activity logging — all running stably via a lightweight LocalSystem Windows Service.</value>
   </data>
   <data name="About_Btn_GitHub" xml:space="preserve">
     <value>Open GitHub Repo</value>
@@ -1933,19 +1933,30 @@
     <value>Check Updates</value>
   </data>
   <data name="About_Highlights_Title" xml:space="preserve">
-    <value>Design Goals</value>
+    <value>Design Goals &amp; Core Pillars</value>
   </data>
   <data name="About_Highlights_Body" xml:space="preserve">
-    <value>• Full local privacy: no telemetry, no analytics, and zero third-party cloud tracking.
-• Dual-engine design: Encrypted DNS (DoH / DoT / DoQ / DNSCrypt) + Smart DPI Bypass &amp; Split-Tunnel.
-• Game-friendly: keeps UDP game traffic direct on your ISP line while unblocking blocked web/storefronts.
-• Safe OS integration: SHA-256 verified DNS &amp; proxy backups with OS shutdown restore and RunOnce crash recovery.</value>
+    <value>• Full local privacy: zero telemetry, zero cloud tracking — all DNS filtering, connection auditing, and logs stay strictly on your PC.
+• 5-Mode Smart Operation: instant switching between High Speed, Gaming, Balanced, Auto, and Security modes from both Dashboard and the Taskbar Mini Control Center.
+• Driverless &amp; Anti-Cheat safe: pure-C# TLS ClientHello fragmentation + Auto-PAC keeps game UDP traffic 100% direct with zero kernel drivers.
+• Defense-in-depth security: pinned GitHub updater with mandatory SHA-256 &amp; Zip-Slip verification, SSRF/DNS-rebinding guards on Proxy &amp; PAC, fail-closed Named Pipe IPC, and NTFS owner/reparse-point checks.
+• High efficiency: 64 KB burst socket relay, single-parse DNS cache with PriorityQueue eviction, FrozenDictionary blocklists, TieredPGO, and GPU-composited Dashboard visuals.</value>
+  </data>
+  <data name="About_RecentUpdates_Title" xml:space="preserve">
+    <value>What's New (v1.8.6 – v1.9.0)</value>
+  </data>
+  <data name="About_RecentUpdates_Body" xml:space="preserve">
+    <value>• v1.9.0 — Refreshed modern app icon, updated About &amp; Architecture guide, and added a dedicated Activity Logs viewer under Tools (live Service, UI, and Recovery log stream with source/level filters, search, copy &amp; export).
+• v1.8.9 — Added a 5-mode quick switcher directly to the Taskbar Mini Control Center and shipped P0–P2 performance optimizations (64 KB burst relay reducing Kernel CPU, FrozenDictionary blocklists, single-parse DNS cache, coalesced incremental IPC, TieredPGO &amp; shader-free GPU Dashboard halos).
+• v1.8.8 — Comprehensive security hardening: pinned official GitHub updater with mandatory SHA-256 &amp; Zip-Slip checks, loopback/IMDS/DNS-rebinding SSRF blocking on Proxy &amp; PAC, fail-closed Named Pipe anti-squatting &amp; Low-Integrity rejection, NTFS owner checks for dns-backup.json, and RFC 5452 question matching.
+• v1.8.7 — Automatic UDP+TCP free-port selection for dnscrypt-proxy (15354+) avoiding Bonjour/mDNS port 5354 conflicts, plus per-PID config isolation.
+• v1.8.6 — Reliable tray window activation when StartMinimized is enabled and automatic Windows adapter DNS drift self-healing.</value>
   </data>
   <data name="About_Arch_Title" xml:space="preserve">
     <value>Architecture &amp; Operating Principles</value>
   </data>
   <data name="About_Arch_Subtitle" xml:space="preserve">
-    <value>How JustCryptDns processes DNS queries and unblocks DPI-filtered HTTPS traffic locally on Windows.</value>
+    <value>How JustCryptDns processes encrypted DNS, driverless DPI bypass, security hardening, and background service sync on Windows.</value>
   </data>
   <data name="About_Arch_FlowLabel" xml:space="preserve">
     <value>END-TO-END PACKET &amp; QUERY PIPELINE</value>
@@ -1954,37 +1965,37 @@
     <value>1. Apps / Browser</value>
   </data>
   <data name="About_Flow_Step2" xml:space="preserve">
-    <value>2. Local DNS Proxy (127.0.0.2:53)</value>
+    <value>2. Local DNS Proxy (127.0.0.1 / .2:53)</value>
   </data>
   <data name="About_Flow_Step3" xml:space="preserve">
-    <value>3. DoH / DoT / DoQ + Cache</value>
+    <value>3. Frozen Filter + TTL Cache + DoH/DoT/DNSCrypt</value>
   </data>
   <data name="About_Flow_Step4" xml:space="preserve">
-    <value>4. Smart DPI Split-Tunnel PAC</value>
+    <value>4. 64KB DPI Burst Proxy + Security Shield</value>
   </data>
   <data name="About_Arch_Pillar1_Title" xml:space="preserve">
-    <value>1. Encrypted Local DNS Proxy (Routing, Filtering &amp; RAM Cache)</value>
+    <value>1. Single-Parse Encrypted DNS Proxy, Frozen Blocklists &amp; Smart Cache</value>
   </data>
   <data name="About_Arch_Pillar1_Body" xml:space="preserve">
-    <value>Windows routes DNS lookups to JustCryptDns's local UDP/TCP listener (127.0.0.1 or automatic 127.0.0.2 if port 53 is occupied). Incoming queries are matched against local blocklists (ads/trackers), served sub-millisecond from an in-memory TTL cache, or routed cleanly to encrypted DoH, DoT, DoQ, or DNSCrypt resolvers to defeat ISP DNS poisoning.</value>
+    <value>Windows routes DNS lookups to JustCryptDns's loopback UDP/TCP proxy (127.0.0.1:53 or automatic 127.0.0.2:53 on conflict, plus optional ::1). Each query is parsed once, checked against a unified FrozenDictionary blocklist and Local Rewrites, served sub-millisecond from an in-memory TTL / Serve-Stale / Prefetch cache, or forwarded over DoH, DoT, or DNSCrypt v2 (with automatic UDP+TCP free-port fallback on 15354+).</value>
   </data>
   <data name="About_Arch_Pillar2_Title" xml:space="preserve">
-    <value>2. Smart All-Web DPI Bypass &amp; 4-Stage Self-Healing</value>
+    <value>2. Driverless 64 KB Burst DPI Bypass, Auto-PAC &amp; 4-Stage Self-Healing</value>
   </data>
   <data name="About_Arch_Pillar2_Body" xml:space="preserve">
-    <value>Many ISPs use Deep Packet Inspection (SNI inspection or TCP resets) even after DNS succeeds. Instead of forcing a full VPN, JustCryptDns registers a fast loopback PAC script + local SOCKS5/HTTP relay that splits the TLS ClientHello across fragmented records (RecordChunkSplit / OOB Desync). If a site hangs or resets, the 4-stage self-healing loop automatically upgrades strategy and remembers what works per domain.</value>
+    <value>Instead of installing kernel drivers or forcing all traffic through a slow VPN, JustCryptDns hosts a loopback PAC server (127.0.0.1:10809, DNS-rebinding protected) and a pure-C# HTTP/SOCKS5 smart proxy (127.0.0.1:10808) with SSRF/loopback/IMDS blocking and zero-alloc 64 KB burst relay. It splits TLS ClientHello records to defeat ISP SNI inspection and automatically escalates and remembers per-domain strategies.</value>
   </data>
   <data name="About_Arch_Pillar3_Title" xml:space="preserve">
-    <value>3. Gaming Mode &amp; Multi-Resolver Failover</value>
+    <value>3. 5-Mode Smart Switcher, Gaming Engine &amp; Connection Security Shield</value>
   </data>
   <data name="About_Arch_Pillar3_Body" xml:space="preserve">
-    <value>Game UDP traffic stays untouched on your direct network interface for lowest ping, while Gaming Mode applies low-jitter polling and DNS presets. Continuous health scoring monitors resolver latency and switches seamlessly to your secondary failover resolver if an upstream endpoint degrades.</value>
+    <value>Switch seamlessly between High Speed, Gaming, Balanced, Auto, and Security modes from the Dashboard or Taskbar Mini Control Center. Game UDP traffic stays 100% direct with session resolver pinning, while Connection Monitor inspects live TCP/UDP sockets via Win32 APIs, verifies Authenticode signatures, enforces Windows Firewall DNS Leak Guard / Emergency Lockdown, and records full Service/UI diagnostics in Activity Logs.</value>
   </data>
   <data name="About_Arch_Pillar4_Title" xml:space="preserve">
-    <value>4. Network Safety, Shutdown Hooks &amp; Boot Recovery</value>
+    <value>4. Hardened Windows Service, IPC Security &amp; 6-Step OS Safety</value>
   </data>
   <data name="About_Arch_Pillar4_Body" xml:space="preserve">
-    <value>Before changing any Windows adapter DNS or WinINet proxy setting, JustCryptDns seals the original state to disk with SHA-256 verification and runs a live connectivity probe. When closing or shutting down Windows (OnSessionEnding), original DNS/proxy settings are restored immediately, while HKCU RunOnce (--recover-and-exit) stands guard to heal connectivity automatically after unexpected power loss.</value>
+    <value>JustCryptDnsService (LocalSystem) keeps DNS and Bypass running even when the UI is closed, communicating over an ACL-hardened Named Pipe with binary path and Medium-Integrity verification. Every adapter DNS or proxy change is protected by SHA-256 &amp; NTFS-owner verified backups, live connectivity probing, auto-rollback, VPN deferral, Captive Portal pause, adapter drift self-healing, and HKCU RunOnce (--recover-and-exit) boot recovery.</value>
   </data>
   <data name="BugReport_Title" xml:space="preserve">
     <value>Report a Bug to the Author</value>
@@ -3443,6 +3454,102 @@
   </data>
   <data name="TrayPopup_Mode_Security" xml:space="preserve">
     <value>Secure</value>
+  </data>
+  <data name="Nav_ActivityLogs" xml:space="preserve">
+    <value>Activity Logs</value>
+  </data>
+  <data name="Page_ActivityLogs_Subtitle" xml:space="preserve">
+    <value>Unified live activity log for the Background Service, Desktop UI, and Recovery subsystems.</value>
+  </data>
+  <data name="ActivityLog_AutoRefresh" xml:space="preserve">
+    <value>Auto-refresh (2s)</value>
+  </data>
+  <data name="ActivityLog_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ActivityLog_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="ActivityLog_Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ActivityLog_OpenFolder" xml:space="preserve">
+    <value>Open Folder</value>
+  </data>
+  <data name="ActivityLog_CleanOld" xml:space="preserve">
+    <value>Clean Old Logs</value>
+  </data>
+  <data name="ActivityLog_Metric_Total" xml:space="preserve">
+    <value>LOADED ENTRIES</value>
+  </data>
+  <data name="ActivityLog_Metric_Visible" xml:space="preserve">
+    <value>SHOWN</value>
+  </data>
+  <data name="ActivityLog_Metric_Warnings" xml:space="preserve">
+    <value>WARNINGS</value>
+  </data>
+  <data name="ActivityLog_Metric_Errors" xml:space="preserve">
+    <value>ERRORS</value>
+  </data>
+  <data name="ActivityLog_Metric_Files" xml:space="preserve">
+    <value>LOG FILES</value>
+  </data>
+  <data name="ActivityLog_Source_All" xml:space="preserve">
+    <value>All Sources</value>
+  </data>
+  <data name="ActivityLog_Source_Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="ActivityLog_Source_Ui" xml:space="preserve">
+    <value>Desktop UI</value>
+  </data>
+  <data name="ActivityLog_Source_Recovery" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="ActivityLog_Level_All" xml:space="preserve">
+    <value>All Levels</value>
+  </data>
+  <data name="ActivityLog_Level_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="ActivityLog_Level_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="ActivityLog_Level_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ActivityLog_Level_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="ActivityLog_SearchPlaceholder" xml:space="preserve">
+    <value>Search logs (component, domain, error, port)...</value>
+  </data>
+  <data name="ActivityLog_Col_Time" xml:space="preserve">
+    <value>TIME</value>
+  </data>
+  <data name="ActivityLog_Col_Source" xml:space="preserve">
+    <value>SOURCE</value>
+  </data>
+  <data name="ActivityLog_Col_Level" xml:space="preserve">
+    <value>LEVEL</value>
+  </data>
+  <data name="ActivityLog_Col_Component" xml:space="preserve">
+    <value>COMPONENT</value>
+  </data>
+  <data name="ActivityLog_Col_Message" xml:space="preserve">
+    <value>MESSAGE</value>
+  </data>
+  <data name="ActivityLog_Empty" xml:space="preserve">
+    <value>No matching activity log entries found.</value>
+  </data>
+  <data name="ActivityLog_CopiedFeedback" xml:space="preserve">
+    <value>Copied {0} log lines to clipboard.</value>
+  </data>
+  <data name="ActivityLog_ExportedFeedback" xml:space="preserve">
+    <value>Exported {0} log lines to {1}.</value>
+  </data>
+  <data name="ActivityLog_CleanedFeedback" xml:space="preserve">
+    <value>Removed {0} archived log file(s). Active log files are kept safely.</value>
   </data>
   <data name="TrafficWarn_DeferredToVpn" xml:space="preserve">
     <value>Active VPN tunnel detected ({0}) — adapter DNS configuration was deferred so VPN routing stays intact.</value>

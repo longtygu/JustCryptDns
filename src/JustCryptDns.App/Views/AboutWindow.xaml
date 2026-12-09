@@ -84,7 +84,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE946;" FontSize="15" Foreground="{DynamicResource Brush.Accent}" Margin="0,0,10,0" />
+                    <Image Source="{Binding AppLogoPackUri}" Width="20" Height="20" Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True" />
                     <TextBlock Text="{l:Loc About_WindowTitle}" FontWeight="SemiBold" FontSize="{DynamicResource Font.Size.BodyLarge}" VerticalAlignment="Center" />
                     <Border Background="{DynamicResource Brush.AccentSubtle}" CornerRadius="10" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Version, StringFormat=v{0}}" FontSize="{DynamicResource Font.Size.Small}" FontWeight="SemiBold"
@@ -241,6 +242,17 @@
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Text.SectionTitle}" Text="{l:Loc About_Highlights_Title}" Margin="0,0,0,12" />
                                 <TextBox Style="{StaticResource TextBox.SelectableReadOnly}" Text="{l:Loc About_Highlights_Body}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Recent Updates Summary -->
+                        <Border Style="{StaticResource InfoCard}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE734;" Foreground="{DynamicResource Brush.Accent}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource Text.SectionTitle}" Text="{l:Loc About_RecentUpdates_Title}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBox Style="{StaticResource TextBox.SelectableReadOnly}" Text="{l:Loc About_RecentUpdates_Body}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

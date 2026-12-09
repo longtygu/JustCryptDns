@@ -167,6 +167,7 @@ public sealed partial class ShellViewModel : ObservableObject
             new NavItem(PageKeys.Diagnostics, "\uE9D9", "Nav_Diagnostics", "NavGroup_Tools"),
             new NavItem(PageKeys.Monitor, "\uE9D2", "Nav_Monitor", "NavGroup_Tools"),
             new NavItem(PageKeys.Connections, "\uE839", "Nav_Connections", "NavGroup_Tools"),
+            new NavItem(PageKeys.ActivityLogs, "\uE81C", "Nav_ActivityLogs", "NavGroup_Tools"),
         ];
         FooterItems = [new NavItem(PageKeys.Settings, "\uE713", "Nav_Settings")];
 
@@ -769,6 +770,7 @@ public sealed partial class ShellViewModel : ObservableObject
         new("nav-diagnostics", "\uE9D9", "Nav_Diagnostics", "CmdPalette_Cat_Page", "diagnostics audit browser doh", PageKeys.Diagnostics),
         new("nav-monitor", "\uE9D2", "Nav_Monitor", "CmdPalette_Cat_Page", "live dns monitor queries log", PageKeys.Monitor),
         new("nav-connections", "\uE839", "Nav_Connections", "CmdPalette_Cat_Page", "connections firewall leak lockdown threat", PageKeys.Connections),
+        new("nav-activity-logs", "\uE81C", "Nav_ActivityLogs", "CmdPalette_Cat_Page", "activity log logs service ui recovery error nhat ky hoat dong", PageKeys.ActivityLogs),
         new("nav-settings", "\uE713", "Nav_Settings", "CmdPalette_Cat_Page", "settings startup language export cai dat", PageKeys.Settings),
         new("nav-appearance", "\uE790", "Appearance_Title", "CmdPalette_Cat_Page", "appearance theme dark light accent giao dien", PageKeys.Appearance),
         new("act-dns", "\uE774", "CmdPalette_Action_ToggleDns", "CmdPalette_Cat_Action", "toggle start stop dns engine bat tat", ActionKey: "toggle-dns"),
