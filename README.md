@@ -19,7 +19,7 @@
   <a href="#biểu-đồ-cấu-trúc-dự-án">🏗️ Kiến trúc</a> •
   <a href="#cách-ứng-dụng-hoạt-động">⚙️ Cơ chế hoạt động</a> •
   <a href="#justcryptdns-english">🇬🇧 English</a> •
-  <a href="https://github.com/longtygu/JustCryptDns/releases/latest">⬇️ Tải bản mới nhất / Latest Release</a>
+  <a href="https://github.com/longtygu/JustCryptDns/releases/latest">⬇️ Latest Release</a>
 </p>
 
 ---
